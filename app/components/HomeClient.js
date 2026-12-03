@@ -37,33 +37,72 @@ function readFrameTime(src) {
   }
 }
 
-function PhotoAge({ at, pos = "right", compact }) {
-  const mins = Math.max(0, Math.round((Date.now() - at) / 60000));
-  const age =
-    mins < 1
-      ? "just now"
-      : mins < 60
-      ? `${mins}m ago`
-      : `${Math.floor(mins / 60)}h ${mins % 60}m`;
-  const text = compact ? age : `Stake · ${age}`;
+function TopRightOverlay({ at, stakeClear, pos = "right", compact }) {
+  const showAge = Boolean(at);
+  const showClear = Boolean(stakeClear && !compact);
+  if (!showAge && !showClear) return null;
+
+  let ageText = null;
+  let stale = false;
+  if (showAge) {
+    const mins = Math.max(0, Math.round((Date.now() - at) / 60000));
+    stale = mins >= 60;
+    const age =
+      mins < 1
+        ? "just now"
+        : mins < 60
+        ? `${mins}m ago`
+        : `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    ageText = compact ? age : `Stake · ${age}`;
+  }
+
   return (
-    <span
+    <div
       style={{
         position: "absolute",
         zIndex: 2,
         [pos === "left" ? "left" : "right"]: compact ? 5 : 8,
         top: compact ? 5 : 8,
-        fontSize: compact ? 10 : 11,
-        fontFamily: mono,
-        color: mins >= 60 ? "#fbbf24" : "#e2e8f0",
-        background: "rgba(6,10,19,0.74)",
-        borderRadius: 5,
-        padding: compact ? "2px 5px" : "3px 7px",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: pos === "left" ? "flex-start" : "flex-end",
+        gap: 3,
         pointerEvents: "none",
       }}
     >
-      {text}
-    </span>
+      {ageText && (
+        <span
+          style={{
+            fontSize: compact ? 10 : 11,
+            fontFamily: mono,
+            color: stale ? "#fbbf24" : "#e2e8f0",
+            background: "rgba(6,10,19,0.74)",
+            backdropFilter: "blur(4px)",
+            WebkitBackdropFilter: "blur(4px)",
+            borderRadius: 5,
+            padding: compact ? "2px 5px" : "2px 7px",
+          }}
+        >
+          {ageText}
+        </span>
+      )}
+      {showClear && (
+        <span
+          style={{
+            fontSize: 10,
+            fontFamily: mono,
+            color: "#cbd5e1",
+            background: "rgba(6,10,19,0.72)",
+            backdropFilter: "blur(4px)",
+            WebkitBackdropFilter: "blur(4px)",
+            borderRadius: 5,
+            padding: "2px 6px",
+          }}
+        >
+          Cleared {stakeClear}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -349,7 +388,7 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
           />
         </button>
       )}
-      {loaded && frameAt && <PhotoAge at={frameAt} pos={cam.agePos || "right"} compact={compact} />}
+      <TopRightOverlay at={loaded ? frameAt : null} stakeClear={cam.stakeClear} pos={cam.agePos || "right"} compact={compact} />
       <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />
     </div>
   );
