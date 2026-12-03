@@ -1,9 +1,9 @@
 export const metadata = {
-  title: "The White Room — SummitCams",
-  description: "Nine live Colorado snow stake cams on one wall. Your favorites first.",
+  title: "TV View — SummitCams",
+  description: "Full-screen Colorado snow stake wall built for Apple TV, AirPlay, and Chromecast.",
   openGraph: {
-    title: "The White Room — SummitCams",
-    description: "Nine live Colorado snow stake cams on one wall.",
+    title: "TV View — SummitCams",
+    description: "Full-screen Colorado snow stake wall built for Apple TV, AirPlay, and Chromecast.",
   },
 };
 

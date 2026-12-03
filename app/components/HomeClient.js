@@ -4,7 +4,7 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } fr
 import { CAMS, proxySrc } from "../cams";
 import { PREFS_KEY, loadPrefs, useLiveData, useVisibleInterval } from "../lib/client";
 import Lightbox from "./Lightbox";
-import { GridIcon, PlayIcon, StarIcon } from "./Icons";
+import { PlayIcon, StarIcon, TvIcon } from "./Icons";
 
 const mono = "var(--font-mono), monospace";
 const MUTED = "#8d96a5";
@@ -1009,9 +1009,13 @@ export default function HomeClient({ initialData }) {
         >
           SummitCams
         </h1>
-        <a href="/whiteroom" className="wr-link">
-          <GridIcon size={13} />
-          White Room
+        <a
+          href={passFilter === "all" ? "/whiteroom" : `/whiteroom?pass=${passFilter}`}
+          className="wr-link"
+          title="TV View — cast to Apple TV or Chromecast"
+        >
+          <TvIcon size={14} />
+          TV View
         </a>
       </header>
 
