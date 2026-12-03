@@ -39,8 +39,9 @@ export const CAMS = [
     lat: 39.642,
     lon: -105.872,
     seasonal: true,
+    stakeClear: "5 AM",
     type: "image",
-    src: "https://img.hdrelay.com/frames/929449a8-672b-46c4-8191-b1a6d0842a3f/default/last.jpg",
+    src: "https://watch.hdrelay.io/api/public/poster/cam_arapahoe_basin_snow_stake_camera_1790623452872",
   },
   {
     id: "breck",
@@ -51,15 +52,13 @@ export const CAMS = [
     resort: "Breckenridge",
     cam: "Snow Stake",
     region: "Summit County",
-    elevation: "11,800'",
+    elevation: "11,237'",
     lat: 39.481,
     lon: -106.067,
     seasonal: true,
     stakeClear: "5 AM",
-    type: "timecam",
-    baseUrl:
-      "https://terra.timecam.tv/express/mediablock/timestreams/vailresort/breckenridge-snowstake-ca~640/hour",
-    camId: "breckenridge-snowstake-ca~640",
+    type: "image",
+    src: "https://cache.snow.com/Mtncams/BreckSnowStake.jpg",
   },
   {
     id: "keystone",
@@ -144,7 +143,7 @@ export const CAMS = [
     opens: "2026-11-13",
     pass: "ikon",
     website: "https://www.eldora.com/",
-    verification: "untested",
+    verification: "validated",
     resort: "Eldora",
     cam: "Snow Stake",
     region: "Front Range",
@@ -153,10 +152,7 @@ export const CAMS = [
     lon: -105.583,
     seasonal: true,
     type: "image",
-    // GUID from eldora.com page-data (POWDR/HDRelay, same as Copper). Not yet
-    // serving frames (stake section hidden off-season) — re-pull it from the
-    // page when Eldora opens if this still 404s.
-    src: "https://img.hdrelay.com/frames/811b9e59-6da4-4e8e-ac5b-d9aec82b0186/default/last.jpg",
+    src: "https://watch.hdrelay.io/api/public/poster/cam_eldora___snow_stake_1792456287972",
   },
   {
     id: "winterpark",
@@ -210,7 +206,7 @@ export const CAMS = [
     opens: "2026-11-26",
     pass: "ikon",
     website: "https://www.aspensnowmass.com/",
-    verification: "untested",
+    verification: "validated",
     resort: "Aspen Mountain",
     cam: "Snow Stake",
     region: "Aspen",
@@ -226,7 +222,7 @@ export const CAMS = [
     opens: "2026-12-12",
     pass: "ikon",
     website: "https://www.aspensnowmass.com/",
-    verification: "untested",
+    verification: "validated",
     resort: "Aspen Highlands",
     cam: "Snow Stake",
     region: "Aspen",
@@ -242,7 +238,7 @@ export const CAMS = [
     opens: "2026-11-26",
     pass: "ikon",
     website: "https://www.aspensnowmass.com/",
-    verification: "untested",
+    verification: "validated",
     resort: "Snowmass",
     cam: "Snow Stake",
     region: "Aspen",
@@ -258,7 +254,7 @@ export const CAMS = [
     opens: "2026-12-12",
     pass: "ikon",
     website: "https://www.aspensnowmass.com/",
-    verification: "untested",
+    verification: "validated",
     resort: "Buttermilk",
     cam: "Snow Stake",
     region: "Aspen",
@@ -269,48 +265,46 @@ export const CAMS = [
     type: "image",
     src: "https://g1.ipcamlive.com/player/snapshot.php?alias=613a4e47724d8",
   },
-  // cb-pow: pulled 2026-10-18 — the brownrice snapshot was frozen on a daylight
-  // frame at night. Re-check when Crested Butte opens; the id stays reserved.
-  // {
-  //   id: "cb-pow",
-  //   pass: "epic",
-  //   website: "https://www.skicb.com/",
-  //   verification: "untested",
-  //   resort: "Crested Butte",
-  //   cam: "PowCam Snow Stake",
-  //   region: "Crested Butte",
-  //   elevation: "9,375'",
-  //   lat: 38.899,
-  //   lon: -106.965,
-  //   seasonal: true,
-  //   type: "image",
-  //   src: "https://player.brownrice.com/snapshot/crestedbuttepow",
-  // },
+  {
+    id: "cb-pow",
+    pass: "epic",
+    website: "https://www.skicb.com/",
+    verification: "validated",
+    resort: "Crested Butte",
+    cam: "Snow Stake",
+    region: "Crested Butte",
+    elevation: "9,375'",
+    lat: 38.899,
+    lon: -106.965,
+    seasonal: true,
+    stakeClear: "5:45 AM",
+    type: "image",
+    src: "https://player.brownrice.com/snapshot/crestedbuttesnowstake",
+  },
   {
     id: "telluride-powcam",
     pass: "epic",
     website: "https://tellurideskiresort.com/",
-    verification: "untested",
+    verification: "validated",
     resort: "Telluride",
-    cam: "PowCam Snow Stake",
+    cam: "Snow Stake",
     region: "Telluride",
     elevation: "9,545'",
     lat: 37.937,
     lon: -107.846,
     seasonal: true,
+    aspect: "4/3",
     type: "image",
     // Summer-dark; alias is the stable key (snapshot.php 302s to the live stream).
-    // The resort's webcam page no longer lists a PowCam — if this alias is still
-    // dark after Telluride opens, delete the entry (keep the id reserved).
     src: "https://g1.ipcamlive.com/player/snapshot.php?alias=powcam",
   },
   {
     id: "monarch-powder",
     pass: "independent",
     website: "https://skimonarch.com/",
-    verification: "untested",
+    verification: "validated",
     resort: "Monarch",
-    cam: "Powder Cam (stake)",
+    cam: "Snow Stake",
     region: "Southern Colorado",
     elevation: "10,790'",
     lat: 38.512,
@@ -342,7 +336,7 @@ export const CAMS = [
   {
     id: "sunlight-stake",
     pass: "independent",
-    verification: "untested",
+    verification: "validated",
     website: "https://sunlightmtn.com/",
     resort: "Sunlight",
     cam: "Snow Stake",
@@ -357,7 +351,7 @@ export const CAMS = [
   {
     id: "powderhorn-stake",
     pass: "independent",
-    verification: "untested",
+    verification: "validated",
     website: "https://powderhorn.com/",
     resort: "Powderhorn",
     cam: "Snow Stake",
@@ -373,21 +367,8 @@ export const CAMS = [
     freshness: "none",
     src: "https://b16.hdrelay.com/camera/635ff973ec60cc4e98eca6ec/snapshot",
   },
-  {
-    id: "granby-base",
-    pass: "independent",
-    verification: "untested",
-    website: "https://granbyranch.com/",
-    resort: "Granby Ranch",
-    cam: "Base Cam (no stake cam)",
-    region: "Grand County",
-    elevation: "8,202'",
-    lat: 40.045,
-    lon: -105.906,
-    seasonal: false,
-    type: "image",
-    src: "https://player.brownrice.com/snapshot/granby2",
-  },
+  // granby-base & wolfcreek-base removed 2026-12-03: stake-cams-only rule
+  // (neither resort has a snow-stake cam). IDs stay reserved.
   {
     id: "purgatory-stake",
     pass: "independent",
@@ -402,21 +383,6 @@ export const CAMS = [
     seasonal: true,
     type: "image",
     src: "https://player.brownrice.com/snapshot/purgatorysnowstake1",
-  },
-  {
-    id: "wolfcreek-base",
-    pass: "independent",
-    website: "https://wolfcreekski.com/",
-    verification: "untested",
-    resort: "Wolf Creek",
-    cam: "Base Cam (no stake cam)",
-    region: "Southern Colorado",
-    elevation: "10,300'",
-    lat: 37.472,
-    lon: -106.793,
-    seasonal: false,
-    type: "image",
-    src: "https://live2.brownrice.com/snapshot/wolfcreektreasure",
   },
 ];
 
@@ -457,8 +423,9 @@ export function timecamUpstreamUrl(cam, now = new Date()) {
 // takes a cam id, not a URL, so it can only ever serve registered cams. `t` is
 // the minute bucket: every visitor shares one URL per minute, so the CDN cache
 // absorbs traffic. Never make it per-request.
-export function proxySrc(cam, bucket = Math.floor(Date.now() / 60000)) {
-  return `/api/cam?id=${encodeURIComponent(cam.id)}&t=${bucket}`;
+export function proxySrc(cam, bucket = Math.floor(Date.now() / 60000), width) {
+  const w = width ? `&w=${width}` : "";
+  return `/api/cam?id=${encodeURIComponent(cam.id)}${w}&t=${bucket}`;
 }
 
 // Upstream image URL for any proxied cam (image or timecam), or null.
@@ -468,22 +435,12 @@ export function upstreamUrl(cam) {
   return null;
 }
 
-// Breckenridge's timecam host has blocked hotlinking before; it gets the
-// resort's own site as Referer until Breck can be re-tested in season. If it
-// still needs it then, link out instead. Rule: if a host blocks us or asks us to
-// stop, remove the cam rather than routing around it.
-export const REFERER_MAP = {
-  "terra.timecam.tv": "https://www.breckenridge.com/",
-};
-
-export function upstreamHeaders(hostname) {
-  const headers = {
+export function upstreamHeaders() {
+  return {
     "User-Agent": "SummitCams/1.0 (+https://www.summitcams.live)",
     Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
   };
-  if (REFERER_MAP[hostname]) headers["Referer"] = REFERER_MAP[hostname];
-  return headers;
 }
 
 // May–November: a dark seasonal cam is off-season, not broken. Most resorts

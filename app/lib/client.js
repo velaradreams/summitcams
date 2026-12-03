@@ -26,7 +26,7 @@ export function isKnownCam(id) {
   return KNOWN.has(id);
 }
 
-// Run fn now-ish and every `ms` while the tab is visible; catch up on return.
+// Run fn every `ms` while the tab is visible; catch up on return.
 export function useVisibleInterval(fn, ms) {
   const fnRef = useRef(fn);
   fnRef.current = fn;
@@ -50,30 +50,18 @@ export function useVisibleInterval(fn, ms) {
 }
 
 const REFRESH_MS = 10 * 60 * 1000;
-// Just past the 4 s health-check timeout: a cold sweep finishes before the
-// fallback fires, so cams never render as live and then jump away. Normal
-// visits get the CDN's cached status in ~0.15 s and never wait this long.
-const STATUS_FALLBACK_MS = 4500;
 
-// Cam statuses + snowfall, refreshed every 10 minutes while the tab is visible.
-// statusReady flips once status and snow land — or after 4.5 s, so a failed
-// call never blanks the page (cams then render as live until status arrives).
-export function useLiveData() {
-  const [statuses, setStatuses] = useState({});
-  const [statusReady, setStatusReady] = useState(false);
-  const [snow, setSnow] = useState({ snow: {}, forecast: {} });
+// Cam statuses + snowfall, hydrated from SSR initial data so the page renders
+// immediately with zero spinner, then refreshed every 10 minutes in the background.
+export function useLiveData(initial) {
+  const hasInitialStatuses = Boolean(initial?.statuses && Object.keys(initial.statuses).length > 0);
+  const hasInitialSnow = Boolean(initial?.snow && Object.keys(initial.snow).length > 0);
 
-  useEffect(() => {
-    const fallback = setTimeout(() => setStatusReady(true), STATUS_FALLBACK_MS);
-    // Wait for snow too: the snow strip sits above the cams, so drawing the
-    // list before it arrives would push everything down when it pops in.
-    Promise.allSettled([loadStatus(), loadSnow()]).then(() => {
-      clearTimeout(fallback);
-      setStatusReady(true);
-    });
-    return () => clearTimeout(fallback);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [statuses, setStatuses] = useState(initial?.statuses || {});
+  const [snow, setSnow] = useState({
+    snow: initial?.snow || {},
+    forecast: initial?.forecast || {},
+  });
 
   function loadStatus() {
     return fetch("/api/status")
@@ -88,11 +76,17 @@ export function useLiveData() {
       .catch(() => {});
   }
 
-  useVisibleInterval(refreshBoth, REFRESH_MS);
-  function refreshBoth() {
+  // If SSR timed out on a cold cache, quietly backfill without blocking render.
+  useEffect(() => {
+    if (!hasInitialStatuses) loadStatus();
+    if (!hasInitialSnow) loadSnow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useVisibleInterval(() => {
     loadStatus();
     loadSnow();
-  }
+  }, REFRESH_MS);
 
-  return { statuses, statusReady, snow: snow.snow, forecast: snow.forecast };
+  return { statuses, statusReady: true, snow: snow.snow, forecast: snow.forecast };
 }

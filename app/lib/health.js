@@ -81,12 +81,25 @@ export async function checkAllCams() {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         cache: "no-store",
       });
-      res.body?.cancel();
-      // Some hosts (brownrice) return 200 text/html for nonexistent cam names —
-      // an image cam is only healthy if the response is actually an image.
+      // Some hosts (brownrice) return 200 text/html for nonexistent cam names, and
+      // HDRelay occasionally returns 200 with a 0-byte body when a cam stalls.
+      // Verify it's an image and at least 1 byte arrives before cancelling the stream.
       const isImage = (res.headers.get("content-type") || "").startsWith("image/");
-      if (!res.ok || !isImage)
+      const cl = res.headers.get("content-length");
+      if (!res.ok || !isImage || cl === "0") {
+        res.body?.cancel();
         return [cam.id, { ...darkState(cam, { reason: "offline", httpStatus: res.status }), verification: v }];
+      }
+      let hasBytes = true;
+      if (res.body) {
+        const reader = res.body.getReader();
+        const first = await reader.read();
+        hasBytes = !first.done && (first.value?.byteLength || 0) > 0;
+        reader.cancel().catch(() => {});
+      }
+      if (!hasBytes) {
+        return [cam.id, { ...darkState(cam, { reason: "offline", httpStatus: res.status }), verification: v }];
+      }
       // A camera that stopped often keeps serving its last frame with a 200.
       const lastModified = Date.parse(res.headers.get("last-modified") || "");
       if (cam.freshness !== "none" && Number.isFinite(lastModified) && isStuck(Date.now() - lastModified)) {

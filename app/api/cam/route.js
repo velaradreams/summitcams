@@ -2,11 +2,10 @@ import sharp from "sharp";
 import { CAMS, upstreamUrl, upstreamHeaders } from "../../cams";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-// Card-size frames: 1920px / 250 KB sources get scaled to 1280px wide. That's
-// sharp on a 3x phone and halves the biggest frames. ?full=1 serves the original
-// (the card's tap-to-enlarge link).
-const CARD_WIDTH = 1280;
-const RECOMPRESS_OVER = 150 * 1024;
+// Allowed card widths (clamped so cache keys can't be busted with arbitrary widths).
+// 760px WebP for phones (~25-45 KB), 1280px WebP for desktop; ?full=1 serves original.
+const ALLOWED_WIDTHS = new Set([760, 1280]);
+const DEFAULT_WIDTH = 1280;
 
 // Failures go out as 404s with a short shared cache: Vercel never caches a 502,
 // so a dead upstream would otherwise be re-fetched on every visitor's request.
@@ -52,21 +51,21 @@ export async function GET(request) {
       return fail(502, "Too large");
     }
     let body = Buffer.from(await upstream.arrayBuffer());
+    if (body.length === 0) return fail(502, "Empty image");
     if (body.length > MAX_BYTES) return fail(502, "Too large");
 
     let type = contentType;
     if (searchParams.get("full") !== "1") {
+      const requestedW = Number(searchParams.get("w"));
+      const targetW = ALLOWED_WIDTHS.has(requestedW) ? requestedW : DEFAULT_WIDTH;
       try {
-        const { width } = await sharp(body).metadata();
-        if (width > CARD_WIDTH || body.length > RECOMPRESS_OVER) {
-          body = await sharp(body)
-            .resize({ width: CARD_WIDTH, withoutEnlargement: true })
-            .jpeg({ quality: 78, mozjpeg: true })
-            .toBuffer();
-          type = "image/jpeg";
-        }
+        body = await sharp(body)
+          .resize({ width: targetW, withoutEnlargement: true })
+          .webp({ quality: 74 })
+          .toBuffer();
+        type = "image/webp";
       } catch {
-        // Not decodable by sharp: serve the original bytes.
+        return fail(502, "Invalid image");
       }
     }
 

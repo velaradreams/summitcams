@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 
-// Link-preview card (texts, social). Text-only on purpose: the cam frames
-// belong to the resorts.
+// Social link-preview card.
 export const alt = "SummitCams — Colorado snow stake webcams";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
