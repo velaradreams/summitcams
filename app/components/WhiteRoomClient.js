@@ -190,7 +190,7 @@ function Tile({ cam, bucket, snowIn, onOpenLightbox, onLoadFail }) {
             }}
           >
             <img
-              src={proxySrc(cam, bucket, 760)}
+              src={proxySrc(cam, bucket)}
               alt={`${cam.resort} snow stake`}
               style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
               onError={() => onLoadFail(cam.id)}
@@ -204,7 +204,7 @@ function Tile({ cam, bucket, snowIn, onOpenLightbox, onLoadFail }) {
 
 export default function WhiteRoomClient({ initialData }) {
   const { statuses, snow, forecast } = useLiveData(initialData);
-  const [bucket, setBucket] = useState(initialData.initialBucket);
+  const [bucket, setBucket] = useState(0);
   const [prefs, setPrefs] = useState({ favs: [], hidden: [] });
   const [passFilter, setPassFilter] = useState("all");
   const [clientFailed, setClientFailed] = useState(() => new Set());
@@ -217,9 +217,9 @@ export default function WhiteRoomClient({ initialData }) {
   }, []);
 
   useVisibleInterval(() => {
-    setBucket(Math.floor(Date.now() / 60000));
+    setBucket(Math.floor(Date.now() / 180000));
     setClientFailed((prev) => (prev.size > 0 ? new Set() : prev));
-  }, 60000);
+  }, 180000);
 
   const onLoadFail = useCallback((id) => {
     setClientFailed((prev) => {

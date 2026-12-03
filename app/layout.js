@@ -38,6 +38,9 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={jetbrainsMono.variable}>
+      <head>
+        <link rel="preconnect" href="https://i.ytimg.com" />
+      </head>
       <body
         className={dmSans.className}
         style={{

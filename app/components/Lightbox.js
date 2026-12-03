@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { proxySrc } from "../cams";
 
 const mono = "var(--font-mono), monospace";
@@ -19,6 +19,11 @@ export default function Lightbox({
 }) {
   const touchX = useRef(null);
   const cam = cams[index];
+  const [fullLoadedId, setFullLoadedId] = useState(null);
+
+  useEffect(() => {
+    setFullLoadedId(null);
+  }, [cam?.id]);
 
   useEffect(() => {
     if (!cam) return;
@@ -38,7 +43,8 @@ export default function Lightbox({
 
   if (!cam) return null;
 
-  const fullUrl = `${proxySrc(cam, bucket)}&full=1`;
+  const previewUrl = proxySrc(cam, bucket);
+  const fullUrl = `${previewUrl}&full=1`;
   const pastIn = snow?.[cam.id] || 0;
   const nextIn = Math.round(forecast?.[cam.id] || 0);
   const hasMultiple = cams.length > 1;
@@ -121,7 +127,7 @@ export default function Lightbox({
         </button>
       </div>
 
-      {/* Full-res photo */}
+      {/* Full-res photo (cached preview renders immediately, full-res swaps in seamlessly) */}
       <div
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
@@ -133,18 +139,34 @@ export default function Lightbox({
           alignItems: "center",
           justifyContent: "center",
           padding: "10px 0",
+          position: "relative",
         }}
       >
         <img
-          key={cam.id}
-          src={fullUrl}
-          alt={`${cam.resort} snow stake full resolution`}
+          key={`${cam.id}-preview`}
+          src={previewUrl}
+          alt={`${cam.resort} snow stake`}
           style={{
             maxWidth: "100%",
             maxHeight: "100%",
             objectFit: "contain",
             borderRadius: 8,
             background: "#0a0f1a",
+            display: fullLoadedId === cam.id ? "none" : "block",
+          }}
+        />
+        <img
+          key={`${cam.id}-full`}
+          src={fullUrl}
+          alt={`${cam.resort} snow stake full resolution`}
+          onLoad={() => setFullLoadedId(cam.id)}
+          style={{
+            maxWidth: "100%",
+            maxHeight: "100%",
+            objectFit: "contain",
+            borderRadius: 8,
+            background: "#0a0f1a",
+            display: fullLoadedId === cam.id ? "block" : "none",
           }}
         />
       </div>

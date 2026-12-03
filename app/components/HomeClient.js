@@ -207,8 +207,30 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
     );
   }
 
-  const mobileSrc = proxySrc(cam, bucket, 760);
-  const desktopSrc = proxySrc(cam, bucket, 1280);
+  const targetSrc = proxySrc(cam, bucket);
+  const [displaySrc, setDisplaySrc] = useState(targetSrc);
+
+  // Flicker-free background refresh: preload the new frame offscreen and only
+  // swap once decoded so cards never blank out mid-view.
+  useEffect(() => {
+    if (targetSrc === displaySrc) return;
+    if (!loaded) {
+      setDisplaySrc(targetSrc);
+      return;
+    }
+    let cancelled = false;
+    const pre = new Image();
+    pre.onload = () => {
+      if (!cancelled) {
+        setDisplaySrc(targetSrc);
+        setTimeout(() => setFrameAt(readFrameTime(targetSrc)), 50);
+      }
+    };
+    pre.src = targetSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [targetSrc, displaySrc, loaded]);
 
   return (
     <div
@@ -232,9 +254,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
           }}
         >
           <img
-            src={mobileSrc}
-            srcSet={`${mobileSrc} 760w, ${desktopSrc} 1280w`}
-            sizes={compact ? "(max-width: 640px) 50vw, 420px" : "(max-width: 640px) 100vw, 860px"}
+            src={displaySrc}
             alt={`${cam.resort} live snow stake`}
             fetchPriority={eager ? "high" : "low"}
             decoding={eager ? "sync" : "async"}
@@ -248,7 +268,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
             }}
             onLoad={(e) => {
               setLoaded(true);
-              const current = e.currentTarget.currentSrc || mobileSrc;
+              const current = e.currentTarget.currentSrc || displaySrc;
               setTimeout(() => setFrameAt(readFrameTime(current)), 50);
             }}
             onError={() => onLoadFail(cam.id)}
@@ -579,7 +599,7 @@ function PassFilter({ value, onChange }) {
 
 function ColsToggle({ cols, onChange }) {
   return (
-    <div role="group" aria-label="Grid columns" className="seg">
+    <div role="group" aria-label="Mobile grid columns" className="seg mobile-only">
       <button aria-pressed={cols === 1} onClick={() => onChange(1)} aria-label="1 column">
         1×
       </button>
@@ -605,9 +625,12 @@ const sectionHeader = (label) => (
   </h2>
 );
 
+const COLS_KEY = "sc:cols:v1";
+
 export default function HomeClient({ initialData }) {
   const { statuses, snow, forecast } = useLiveData(initialData);
-  const [bucket, setBucket] = useState(initialData.initialBucket);
+  // Start at rev=0 so initial load hits the shared Edge CDN cache immediately.
+  const [bucket, setBucket] = useState(0);
   const [prefs, setPrefs] = useState({ favs: [], hidden: [] });
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
@@ -618,19 +641,30 @@ export default function HomeClient({ initialData }) {
   const [lightboxId, setLightboxId] = useState(null);
   const anchorRef = useRef(null);
 
-  // Refresh image minute bucket every 60s while tab is visible (and retry any client-failed cams).
+  // Refresh frames every 3 minutes while tab is visible (and retry any client-failed cams).
   useVisibleInterval(() => {
-    setBucket(minuteBucket());
+    setBucket(Math.floor(Date.now() / 180000));
     setClientFailed((prev) => (prev.size > 0 ? new Set() : prev));
-  }, 60000);
+  }, 180000);
 
   useEffect(() => {
     setPrefs(loadPrefs());
     setPrefsLoaded(true);
+    try {
+      const savedCols = Number(localStorage.getItem(COLS_KEY));
+      if (savedCols === 1 || savedCols === 2) setCols(savedCols);
+    } catch {}
     // Support shareable ?pass=ikon|epic|independent links.
     const p = new URLSearchParams(window.location.search).get("pass")?.toLowerCase();
     if (p && PASSES.some(([k]) => k === p)) setPassFilter(p);
   }, []);
+
+  const handleColsChange = (nextCols) => {
+    setCols(nextCols);
+    try {
+      localStorage.setItem(COLS_KEY, String(nextCols));
+    } catch {}
+  };
 
   useEffect(() => {
     if (!prefsLoaded) return;
@@ -836,20 +870,27 @@ export default function HomeClient({ initialData }) {
           padding: 6px 11px; cursor: pointer; white-space: nowrap;
         }
         .chip:hover { color: #6ee7b7; border-color: #334155; }
-        .wrap { max-width: 860px; margin: 0 auto; padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
-        .main-wrap { max-width: 860px; margin: 0 auto; padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
-        .cam-stack { display: flex; flex-direction: column; gap: 16px; }
-        .cam-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        .cam-meta { padding: 0 2px; }
-        .cam-meta-compact { padding: 0 2px; }
+        .wrap { max-width: 1320px; margin: 0 auto; padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
+        .main-wrap { max-width: 1320px; margin: 0 auto; padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
+        /* Desktop defaults to 3-column grid; tablet 2-column; mobile 1-column full-bleed (with 2x toggle) */
+        .cam-stack, .cam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .cam-meta, .cam-meta-compact { padding: 0 2px; }
         .section-pad { padding: 0; }
-        @media (max-width: 520px) {
+        @media (min-width: 641px) {
+          .mobile-only { display: none !important; }
+          .cam-box, .cam-box-compact { aspect-ratio: 16/9 !important; }
+        }
+        @media (max-width: 1023px) and (min-width: 641px) {
+          .cam-stack, .cam-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        }
+        @media (max-width: 640px) {
           .wrap { padding-left: 10px; padding-right: 10px; }
           .main-wrap { padding-left: 0; padding-right: 0; }
+          .cam-stack { display: flex; flex-direction: column; gap: 16px; }
+          .cam-grid { display: grid; grid-template-columns: repeat(2, 1fr); padding: 0 8px; gap: 8px; }
           .cam-meta { padding: 0 10px; }
           .section-pad { padding: 0 10px; }
           .cam-box { border-radius: 0 !important; }
-          .cam-grid { padding: 0 8px; gap: 8px; }
           .cam-box-compact { border-radius: 8px !important; }
         }
         @media (max-width: 400px) { .hide-narrow { display: none; } }
@@ -961,7 +1002,7 @@ export default function HomeClient({ initialData }) {
           }}
         >
           <PassFilter value={passFilter} onChange={handlePassChange} />
-          <ColsToggle cols={cols} onChange={setCols} />
+          <ColsToggle cols={cols} onChange={handleColsChange} />
         </div>
       </nav>
 

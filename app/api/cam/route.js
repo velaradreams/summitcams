@@ -2,10 +2,10 @@ import sharp from "sharp";
 import { CAMS, upstreamUrl, upstreamHeaders } from "../../cams";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-// Allowed card widths (clamped so cache keys can't be busted with arbitrary widths).
-// 760px WebP for phones (~25-45 KB), 1280px WebP for desktop; ?full=1 serves original.
-const ALLOWED_WIDTHS = new Set([760, 1280]);
-const DEFAULT_WIDTH = 1280;
+// Single unified card width (960px WebP, ~35-55 KB): sharp on both phones and
+// desktop, and doubles CDN cache hit rate by sharing one cache entry per cam.
+// ?full=1 serves the original full-res frame for the Lightbox.
+const CARD_WIDTH = 960;
 
 // Failures go out as 404s with a short shared cache: Vercel never caches a 502,
 // so a dead upstream would otherwise be re-fetched on every visitor's request.
@@ -56,11 +56,9 @@ export async function GET(request) {
 
     let type = contentType;
     if (searchParams.get("full") !== "1") {
-      const requestedW = Number(searchParams.get("w"));
-      const targetW = ALLOWED_WIDTHS.has(requestedW) ? requestedW : DEFAULT_WIDTH;
       try {
         body = await sharp(body)
-          .resize({ width: targetW, withoutEnlargement: true })
+          .resize({ width: CARD_WIDTH, withoutEnlargement: true })
           .webp({ quality: 74 })
           .toBuffer();
         type = "image/webp";
@@ -83,7 +81,7 @@ export async function GET(request) {
       headers: {
         ...frameTiming,
         "Content-Type": type,
-        "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=1800",
         "X-Content-Type-Options": "nosniff",
       },
     });

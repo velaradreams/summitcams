@@ -419,13 +419,12 @@ export function timecamUpstreamUrl(cam, now = new Date()) {
   return `${cam.baseUrl}/${hour}/${cam.camId}_${Y}_${M}_${D}_${H}_${m}_00_00.jpg`;
 }
 
-// Same-origin proxy URL for a proxied cam (image or timecam types). The proxy
-// takes a cam id, not a URL, so it can only ever serve registered cams. `t` is
-// the minute bucket: every visitor shares one URL per minute, so the CDN cache
-// absorbs traffic. Never make it per-request.
-export function proxySrc(cam, bucket = Math.floor(Date.now() / 60000), width) {
-  const w = width ? `&w=${width}` : "";
-  return `/api/cam?id=${encodeURIComponent(cam.id)}${w}&t=${bucket}`;
+// Same-origin proxy URL for a registered cam. Omit per-minute cache-busters on
+// initial load so Vercel's CDN s-maxage + stale-while-revalidate serves instant
+// cached frames across visitors; pass `rev` only on background refresh.
+export function proxySrc(cam, rev) {
+  const r = rev ? `&r=${rev}` : "";
+  return `/api/cam?id=${encodeURIComponent(cam.id)}${r}`;
 }
 
 // Upstream image URL for any proxied cam (image or timecam), or null.
