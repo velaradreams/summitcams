@@ -363,6 +363,25 @@ function SingleVideoStake({ cam, fcstIn }) {
         </button>
       )}
 
+      {!playing && cam.stakeClear && (
+        <div style={{ position: "absolute", zIndex: 2, right: 10, top: 10, pointerEvents: "none" }}>
+          <span
+            style={{
+              fontSize: 10,
+              fontFamily: mono,
+              fontVariantNumeric: "tabular-nums",
+              color: "#cbd5e1",
+              background: "rgba(11, 13, 16, 0.8)",
+              borderRadius: 5,
+              padding: "2px 6px",
+              display: "inline-block",
+            }}
+          >
+            Cleared {cam.stakeClear}
+          </span>
+        </div>
+      )}
+
       {!playing && nextIn >= 1 && (
         <div style={{ position: "absolute", zIndex: 2, left: 10, top: 10, pointerEvents: "none" }}>
           <span

@@ -362,6 +362,7 @@ function CamFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFa
             </span>
           </button>
         )}
+        {!playing && <TopRightOverlay at={null} stakeClear={cam.stakeClear} compact={compact} />}
         {!playing && <SnowOverlay fcstIn={fcstIn} compact={compact} />}
       </div>
     );
@@ -401,6 +402,7 @@ function CamFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFa
           {compact ? "Live" : "Tap to play live video"}
         </button>
       )}
+      {!show && <TopRightOverlay at={null} stakeClear={cam.stakeClear} compact={compact} />}
       {!show && <SnowOverlay fcstIn={fcstIn} compact={compact} />}
     </div>
   );

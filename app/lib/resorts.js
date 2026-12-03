@@ -214,7 +214,7 @@ export const RESORTS_FAQS = [
   {
     question: "What time do Colorado ski resorts clear their snow stakes?",
     answer:
-      "Among resorts with published schedules, Copper Mountain clears its snow stake at 4 AM, Arapahoe Basin and Breckenridge clear at 5 AM, Monarch clears at 5:30 AM, and Crested Butte clears at 5:45 AM Mountain Time. Loveland and Sunlight clear at 4 PM, and Eldora clears at 4:30 PM. Other resorts do not publish a fixed daily clear time.",
+      "Among resorts with published schedules, Copper Mountain clears its snow stake at 4 AM, Arapahoe Basin, Breckenridge, and Ski Cooper clear around 5 AM, Monarch clears at 5:30 AM, Crested Butte clears at 5:45 AM, and Winter Park clears around 12 PM Mountain Time. Loveland, Sunlight, Snowmass, Aspen Mountain, Aspen Highlands, and Buttermilk clear at 4 PM, and Eldora clears at 4:30 PM. Other resorts do not publish a fixed daily clear time.",
   },
   {
     question: "Does Wolf Creek have a snow stake webcam?",
