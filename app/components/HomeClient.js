@@ -136,14 +136,99 @@ function SnowOverlay({ fcstIn, compact }) {
   );
 }
 
+function PhotoFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFail }) {
+  const imgRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
+  const [frameAt, setFrameAt] = useState(null);
+  const targetSrc = proxySrc(cam, bucket);
+  const [displaySrc, setDisplaySrc] = useState(targetSrc);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+      setFrameAt(readFrameTime(img.currentSrc || displaySrc));
+    }
+  }, [displaySrc]);
+
+  useEffect(() => {
+    if (targetSrc === displaySrc) return;
+    if (!loaded) {
+      setDisplaySrc(targetSrc);
+      return;
+    }
+    let cancelled = false;
+    const pre = new Image();
+    pre.onload = () => {
+      if (!cancelled) {
+        setDisplaySrc(targetSrc);
+        setTimeout(() => setFrameAt(readFrameTime(targetSrc)), 50);
+      }
+    };
+    pre.src = targetSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [targetSrc, displaySrc, loaded]);
+
+  return (
+    <div
+      className={compact ? "cam-box-compact" : "cam-box"}
+      style={frameStyle("#111419", compact ? "16/9" : cam.aspect)}
+    >
+      {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
+      <button
+        type="button"
+        onClick={() => onOpenLightbox(cam.id)}
+        aria-label={`Zoom ${cam.resort} snow stake`}
+        style={{
+          position: "relative",
+          zIndex: 1,
+          display: "block",
+          width: "100%",
+          height: "100%",
+          padding: 0,
+          border: "none",
+          background: "transparent",
+          cursor: "zoom-in",
+        }}
+      >
+        <img
+          ref={imgRef}
+          src={displaySrc}
+          alt={`${cam.resort} live snow stake`}
+          fetchPriority={eager ? "high" : "low"}
+          decoding={eager ? "sync" : "async"}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            display: "block",
+          }}
+          onLoad={(e) => {
+            setLoaded(true);
+            const current = e.currentTarget.currentSrc || displaySrc;
+            setTimeout(() => setFrameAt(readFrameTime(current)), 50);
+          }}
+          onError={() => onLoadFail(cam.id)}
+        />
+      </button>
+      <TopRightOverlay
+        at={loaded ? frameAt : null}
+        stakeClear={cam.stakeClear}
+        pos={cam.agePos || "right"}
+        compact={compact}
+      />
+      <SnowOverlay fcstIn={fcstIn} compact={compact} />
+    </div>
+  );
+}
+
 function CamFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFail }) {
   const wrapRef = useRef(null);
-  const imgRef = useRef(null);
   const isPhoto = isPhotoCam(cam);
   const [seen, setSeen] = useState(Boolean(eager || isPhoto));
-  const [loaded, setLoaded] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [frameAt, setFrameAt] = useState(null);
 
   useEffect(() => {
     if (seen) return;
@@ -164,6 +249,20 @@ function CamFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFa
     io.observe(el);
     return () => io.disconnect();
   }, [seen]);
+
+  if (isPhoto) {
+    return (
+      <PhotoFeed
+        cam={cam}
+        bucket={bucket}
+        eager={eager}
+        compact={compact}
+        fcstIn={fcstIn}
+        onOpenLightbox={onOpenLightbox}
+        onLoadFail={onLoadFail}
+      />
+    );
+  }
 
   if (cam.type === "youtube") {
     return (
@@ -239,129 +338,41 @@ function CamFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFa
     );
   }
 
-  if (cam.type === "iframe") {
-    const show = seen && playing;
-    return (
-      <div ref={wrapRef} className={compact ? "cam-box-compact" : "cam-box"} style={frameStyle("#000")}>
-        {show ? (
-          <iframe
-            src={cam.src}
-            style={{ width: "100%", height: "100%", border: "none" }}
-            allow="autoplay; encrypted-media"
-            allowFullScreen
-            title={`${cam.resort} live snow stake`}
-          />
-        ) : (
-          <button
-            onClick={() => setPlaying(true)}
-            aria-label={`Play ${cam.resort} live video`}
-            style={{
-              width: "100%",
-              height: "100%",
-              border: "none",
-              cursor: "pointer",
-              background: "#111419",
-              color: "#f4f6f9",
-              fontSize: compact ? 11 : 13,
-              fontWeight: 500,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 7,
-            }}
-          >
-            <PlayIcon size={compact ? 10 : 12} />
-            {compact ? "Live" : "Tap to play live video"}
-          </button>
-        )}
-        {!show && <SnowOverlay fcstIn={fcstIn} compact={compact} />}
-      </div>
-    );
-  }
-
-  const targetSrc = proxySrc(cam, bucket);
-  const [displaySrc, setDisplaySrc] = useState(targetSrc);
-
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setLoaded(true);
-      setFrameAt(readFrameTime(img.currentSrc || displaySrc));
-    }
-  }, [displaySrc]);
-
-  useEffect(() => {
-    if (targetSrc === displaySrc) return;
-    if (!loaded) {
-      setDisplaySrc(targetSrc);
-      return;
-    }
-    let cancelled = false;
-    const pre = new Image();
-    pre.onload = () => {
-      if (!cancelled) {
-        setDisplaySrc(targetSrc);
-        setTimeout(() => setFrameAt(readFrameTime(targetSrc)), 50);
-      }
-    };
-    pre.src = targetSrc;
-    return () => {
-      cancelled = true;
-    };
-  }, [targetSrc, displaySrc, loaded]);
-
+  const show = seen && playing;
   return (
-    <div
-      ref={wrapRef}
-      className={compact ? "cam-box-compact" : "cam-box"}
-      style={frameStyle("#111419", compact ? "16/9" : cam.aspect)}
-    >
-      {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
-      {seen && (
+    <div ref={wrapRef} className={compact ? "cam-box-compact" : "cam-box"} style={frameStyle("#000")}>
+      {show ? (
+        <iframe
+          src={cam.src}
+          style={{ width: "100%", height: "100%", border: "none" }}
+          allow="autoplay; encrypted-media"
+          allowFullScreen
+          title={`${cam.resort} live snow stake`}
+        />
+      ) : (
         <button
-          type="button"
-          onClick={() => onOpenLightbox(cam.id)}
-          aria-label={`Zoom ${cam.resort} snow stake`}
+          onClick={() => setPlaying(true)}
+          aria-label={`Play ${cam.resort} live video`}
           style={{
-            position: "relative",
-            zIndex: 1,
-            display: "block",
             width: "100%",
             height: "100%",
-            padding: 0,
             border: "none",
-            background: "transparent",
-            cursor: "zoom-in",
+            cursor: "pointer",
+            background: "#111419",
+            color: "#f4f6f9",
+            fontSize: compact ? 11 : 13,
+            fontWeight: 500,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 7,
           }}
         >
-          <img
-            ref={imgRef}
-            src={displaySrc}
-            alt={`${cam.resort} live snow stake`}
-            fetchPriority={eager ? "high" : "low"}
-            decoding={eager ? "sync" : "async"}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
-              display: "block",
-            }}
-            onLoad={(e) => {
-              setLoaded(true);
-              const current = e.currentTarget.currentSrc || displaySrc;
-              setTimeout(() => setFrameAt(readFrameTime(current)), 50);
-            }}
-            onError={() => onLoadFail(cam.id)}
-          />
+          <PlayIcon size={compact ? 10 : 12} />
+          {compact ? "Live" : "Tap to play live video"}
         </button>
       )}
-      <TopRightOverlay
-        at={loaded ? frameAt : null}
-        stakeClear={cam.stakeClear}
-        pos={cam.agePos || "right"}
-        compact={compact}
-      />
-      <SnowOverlay fcstIn={fcstIn} compact={compact} />
+      {!show && <SnowOverlay fcstIn={fcstIn} compact={compact} />}
     </div>
   );
 }
@@ -420,6 +431,8 @@ function brokenReason(status) {
 function CamCard({
   cam,
   bucket,
+  snowIn,
+  hasSnotel,
   fcstIn,
   prefs,
   actions,
@@ -432,6 +445,7 @@ function CamCard({
 }) {
   const favIndex = prefs.favs.indexOf(cam.id);
   const subLabel = !compact && cam.cam && cam.cam !== "Snow Stake" ? cam.cam : null;
+  const snow24 = Math.round(snowIn || 0);
 
   return (
     <article className="cam-entry" id={`cam-${cam.id}`}>
@@ -467,6 +481,23 @@ function CamCard({
               </a>
             ) : (
               <span style={{ fontSize: compact ? 13 : 15, fontWeight: 600, color: "#f4f6f9" }}>{cam.resort}</span>
+            )}
+            {snow24 >= 1 && (
+              <span
+                title={hasSnotel ? "Measured 24h snowfall at nearby SNOTEL station" : "Estimated 24h snowfall"}
+                style={{
+                  fontSize: compact ? 11 : 12,
+                  fontWeight: 600,
+                  fontFamily: mono,
+                  fontVariantNumeric: "tabular-nums",
+                  color: "#7dd3fc",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+              >
+                {hasSnotel ? `+${snow24}"` : `~${snow24}"`}
+                {compact ? "" : " 24h"}
+              </span>
             )}
             {subLabel && (
               <span
@@ -839,6 +870,8 @@ export default function HomeClient({ initialData }) {
         key={cam.id}
         cam={cam}
         bucket={bucket}
+        snowIn={snow[cam.id]}
+        hasSnotel={Boolean(snotel?.[cam.id])}
         fcstIn={forecast[cam.id]}
         prefs={prefs}
         actions={actions}
