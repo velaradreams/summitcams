@@ -68,7 +68,10 @@ function PhotoAge({ at, pos = "right", compact }) {
 
 function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
   const wrapRef = useRef(null);
-  const [seen, setSeen] = useState(Boolean(eager));
+  const isPhoto = isPhotoCam(cam);
+  // Photo cams are tiny WebP frames (~25-45 KB); mount all of them immediately
+  // (top 3 high priority, rest low priority) so fast scrolling never hits spinners.
+  const [seen, setSeen] = useState(Boolean(eager || isPhoto));
   const [loaded, setLoaded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [frameAt, setFrameAt] = useState(null);
@@ -87,7 +90,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
           io.disconnect();
         }
       },
-      { rootMargin: "450px 0px" }
+      { rootMargin: "1200px 0px" }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -233,7 +236,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
             srcSet={`${mobileSrc} 760w, ${desktopSrc} 1280w`}
             sizes={compact ? "(max-width: 640px) 50vw, 420px" : "(max-width: 640px) 100vw, 860px"}
             alt={`${cam.resort} live snow stake`}
-            fetchPriority={eager ? "high" : "auto"}
+            fetchPriority={eager ? "high" : "low"}
             decoding={eager ? "sync" : "async"}
             style={{
               width: "100%",
@@ -252,20 +255,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
           />
         </button>
       )}
-      {!loaded && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            pointerEvents: "none",
-          }}
-        >
-          <div className="spinner" />
-        </div>
-      )}
+      {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
       {loaded && frameAt && <PhotoAge at={frameAt} pos={cam.agePos || "right"} compact={compact} />}
     </div>
   );
@@ -823,14 +813,18 @@ export default function HomeClient({ initialData }) {
   return (
     <div style={{ minHeight: "100vh", background: "#060a13", color: "#e2e8f0" }}>
       <style>{`
-        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes shimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-        .spinner {
-          width: 20px; height: 20px;
-          border: 2px solid #1e293b;
-          border-top: 2px solid #6ee7b7;
-          border-radius: 50%;
-          animation: spin 0.9s linear infinite;
+        .cam-shimmer {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, #0a0f1a 25%, #111b2e 50%, #0a0f1a 75%);
+          background-size: 200% 100%;
+          animation: shimmer 1.6s ease-in-out infinite;
+          pointer-events: none;
         }
         .brand-dot { animation: pulse 2.5s ease-in-out infinite; }
         .cam-entry { scroll-margin-top: 60px; }
@@ -889,7 +883,7 @@ export default function HomeClient({ initialData }) {
         button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; border-radius: 4px; }
         @media (prefers-reduced-motion: reduce) {
           html { scroll-behavior: auto; }
-          .brand-dot, .spinner { animation: none; }
+          .brand-dot, .cam-shimmer { animation: none; }
         }
       `}</style>
 
