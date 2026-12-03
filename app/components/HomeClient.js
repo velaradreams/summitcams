@@ -709,8 +709,9 @@ export default function HomeClient({ initialData }) {
 
   // Remaining live cams: photo stakes grouped by region, YouTube/video stakes at the bottom.
   const remainingLive = liveCams.filter((c) => !favSet.has(c.id));
-  const photoLiveCams = remainingLive.filter(isPhotoCam);
-  const videoLiveCams = remainingLive.filter(isVideoCam);
+  const bySnowDesc = (a, b) => (snow[b.id] || 0) - (snow[a.id] || 0);
+  const photoLiveCams = remainingLive.filter(isPhotoCam).sort(bySnowDesc);
+  const videoLiveCams = remainingLive.filter(isVideoCam).sort(bySnowDesc);
 
   const placeOf = (id) => {
     const fi = favCams.findIndex((c) => c.id === id);
