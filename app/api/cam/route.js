@@ -81,7 +81,7 @@ export async function GET(request) {
       headers: {
         ...frameTiming,
         "Content-Type": type,
-        "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=1800",
+        "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=7200",
         "X-Content-Type-Options": "nosniff",
       },
     });

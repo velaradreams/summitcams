@@ -86,12 +86,23 @@ function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, size = "quad", onClick
   const targetSrc = proxySrc(cam, bucket);
   const [displaySrc, setDisplaySrc] = useState(targetSrc);
   const [loaded, setLoaded] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const imgRef = useRef(null);
+  const retryTimer = useRef(null);
+
+  useEffect(() => {
+    setRetryCount(0);
+    setRetrying(false);
+    clearTimeout(retryTimer.current);
+  }, [displaySrc]);
+
+  useEffect(() => () => clearTimeout(retryTimer.current), []);
 
   useEffect(() => {
     const img = imgRef.current;
     if (img && img.complete && img.naturalWidth > 0) setLoaded(true);
-  }, [displaySrc]);
+  }, [displaySrc, retryCount]);
 
   useEffect(() => {
     if (targetSrc === displaySrc) return;
@@ -109,6 +120,20 @@ function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, size = "quad", onClick
       cancelled = true;
     };
   }, [targetSrc, displaySrc, loaded]);
+
+  const handleImgError = () => {
+    if (retryCount === 0) {
+      setLoaded(false);
+      setRetrying(true);
+      clearTimeout(retryTimer.current);
+      retryTimer.current = setTimeout(() => {
+        setRetryCount(1);
+        setRetrying(false);
+      }, 2000);
+    } else {
+      onLoadFail(cam.id);
+    }
+  };
 
   const snow24 = Math.round(snowIn || 0);
   const next24 = Math.round(fcstIn || 0);
@@ -135,19 +160,22 @@ function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, size = "quad", onClick
         textAlign: "left",
       }}
     >
-      <img
-        ref={imgRef}
-        src={displaySrc}
-        alt={`${cam.resort} live snow stake`}
-        onLoad={() => setLoaded(true)}
-        onError={() => onLoadFail(cam.id)}
-        style={{
-          width: "100%",
-          height: "100%",
-          objectFit: "contain",
-          display: "block",
-        }}
-      />
+      {!retrying && (
+        <img
+          key={`${cam.id}-${retryCount}`}
+          ref={imgRef}
+          src={displaySrc}
+          alt={`${cam.resort} live snow stake`}
+          onLoad={() => setLoaded(true)}
+          onError={handleImgError}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            display: "block",
+          }}
+        />
+      )}
 
       {/* Top-left resort + 24h snow badge */}
       <div
@@ -459,11 +487,20 @@ export default function WhiteRoomClient({ initialData }) {
     return () => clearInterval(t);
   }, [paused, totalSteps, lightboxId, advanceTo, activeIdx, cycleDuration]);
 
-  // Flicker-free 2-minute live frame refresh.
+  // Flicker-free 2-minute live frame refresh + automatic recovery on Wi-Fi reconnect.
   useVisibleInterval(() => {
     setBucket(Math.floor(Date.now() / 120000));
     setClientFailed((prev) => (prev.size > 0 ? new Set() : prev));
   }, 120000);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setClientFailed((prev) => (prev.size > 0 ? new Set() : prev));
+      setBucket(Math.floor(Date.now() / 120000));
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, []);
 
   const handlePassChange = (nextPass) => {
     setPassFilter(nextPass);
