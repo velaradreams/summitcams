@@ -44,7 +44,7 @@ function buildTvCams({ favs, hidden }, statuses, clientFailed, passFilter) {
   return list;
 }
 
-function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, onOpenLightbox, onLoadFail }) {
+function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, tileIndex, onOpenLightbox, onLoadFail }) {
   const targetSrc = proxySrc(cam, bucket);
   const [displaySrc, setDisplaySrc] = useState(targetSrc);
   const [loaded, setLoaded] = useState(false);
@@ -75,13 +75,15 @@ function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, onOpenLightbox, onLoad
 
   const snow24 = Math.round(snowIn || 0);
   const next24 = Math.round(fcstIn || 0);
+  // Subtle diagonal wave stagger (row + col) when cycling pages on TV.
+  const delayMs = ((Math.floor(tileIndex / 3) + (tileIndex % 3)) * 55);
 
   return (
     <button
       type="button"
       onClick={() => onOpenLightbox(cam.id)}
       aria-label={`Zoom ${cam.resort} snow stake`}
-      className="tv-tile"
+      className="tv-tile tv-tile-enter"
       style={{
         position: "relative",
         width: "100%",
@@ -94,6 +96,7 @@ function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, onOpenLightbox, onLoad
         cursor: "zoom-in",
         display: "block",
         textAlign: "left",
+        animationDelay: `${delayMs}ms`,
       }}
     >
       <img
@@ -179,6 +182,8 @@ function TvTile({ cam, bucket, snowIn, hasSnotel, fcstIn, onOpenLightbox, onLoad
   );
 }
 
+const CYCLE_MS = 20000;
+
 export default function WhiteRoomClient({ initialData }) {
   const { statuses, snow, forecast, snotel } = useLiveData(initialData);
   const [bucket, setBucket] = useState(0);
@@ -187,7 +192,7 @@ export default function WhiteRoomClient({ initialData }) {
   const [clientFailed, setClientFailed] = useState(() => new Set());
   const [lightboxId, setLightboxId] = useState(null);
   const [hudVisible, setHudVisible] = useState(true);
-  const [cycleAll, setCycleAll] = useState(false);
+  const [cycleAll, setCycleAll] = useState(true);
   const [pageIdx, setPageIdx] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const hudTimer = useRef(null);
@@ -284,13 +289,13 @@ export default function WhiteRoomClient({ initialData }) {
 
   const pageCount = Math.max(1, Math.ceil(allCams.length / 9));
 
-  // Optional 45-second auto-cycle when there are more than 9 matching cams.
+  // 20-second auto-cycle when there are more than 9 matching cams.
   useEffect(() => {
     if (!cycleAll || pageCount <= 1) {
       setPageIdx(0);
       return;
     }
-    const t = setInterval(() => setPageIdx((p) => (p + 1) % pageCount), 45000);
+    const t = setInterval(() => setPageIdx((p) => (p + 1) % pageCount), CYCLE_MS);
     return () => clearInterval(t);
   }, [cycleAll, pageCount]);
 
@@ -313,6 +318,32 @@ export default function WhiteRoomClient({ initialData }) {
   return (
     <div className="tv-root" style={{ background: "#0b0d10", color: "#f4f6f9" }}>
       <style>{`
+        @keyframes tvTileIn {
+          from { opacity: 0; transform: scale(0.985); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes tvProgress {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+        .tv-tile-enter {
+          animation: tvTileIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .tv-progress {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: 2px;
+          background: rgba(244, 246, 249, 0.28);
+          transform-origin: left center;
+          animation: tvProgress ${CYCLE_MS}ms linear forwards;
+          pointer-events: none;
+          z-index: 15;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .tv-tile-enter, .tv-progress { animation: none; }
+        }
         .tv-root { height: 100dvh; width: 100vw; overflow: hidden; position: relative; box-sizing: border-box; padding: 6px; }
         .tv-wall { width: 100%; height: 100%; display: grid; gap: 6px; }
         .tv-3x3 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
@@ -398,9 +429,9 @@ export default function WhiteRoomClient({ initialData }) {
               setCycleAll((c) => !c);
               bumpHud();
             }}
-            title="Rotate through all matching snow stakes every 45 seconds"
+            title="Auto-rotate through all snow stakes every 20 seconds"
           >
-            Cycle all ({allCams.length})
+            {cycleAll ? `Cycling · ${(pageIdx % pageCount) + 1}/${pageCount}` : "Paused"}
           </button>
         )}
 
@@ -417,10 +448,11 @@ export default function WhiteRoomClient({ initialData }) {
 
       {/* Full-bleed TV wall */}
       <main className={gridClass}>
-        {visibleCams.map((cam) => (
+        {visibleCams.map((cam, idx) => (
           <TvTile
-            key={cam.id}
+            key={`${pageIdx}-${cam.id}`}
             cam={cam}
+            tileIndex={idx}
             bucket={bucket}
             snowIn={snow[cam.id]}
             hasSnotel={Boolean(snotel?.[cam.id])}
@@ -430,6 +462,8 @@ export default function WhiteRoomClient({ initialData }) {
           />
         ))}
       </main>
+
+      {cycleAll && pageCount > 1 && <div key={`prog-${pageIdx}-${passFilter}`} className="tv-progress" />}
 
       {visibleCams.length === 0 && (
         <div
