@@ -66,7 +66,64 @@ function PhotoAge({ at, pos = "right", compact }) {
   );
 }
 
-function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
+function SnowOverlay({ snowIn, fcstIn, compact }) {
+  const past = snowIn > 0 ? snowIn : 0;
+  const next = Math.round(fcstIn || 0);
+  if (!past && next < 1) return null;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: compact ? 5 : 8,
+        bottom: compact ? 5 : 8,
+        display: "flex",
+        gap: compact ? 4 : 5,
+        flexWrap: "wrap",
+        maxWidth: "calc(100% - 16px)",
+        pointerEvents: "none",
+      }}
+    >
+      {past > 0 && (
+        <span
+          style={{
+            fontSize: compact ? 10 : 11,
+            fontWeight: 700,
+            fontFamily: mono,
+            color: "#7dd3fc",
+            background: "rgba(6,10,19,0.78)",
+            backdropFilter: "blur(4px)",
+            WebkitBackdropFilter: "blur(4px)",
+            border: "1px solid rgba(125,211,252,0.28)",
+            borderRadius: 6,
+            padding: compact ? "2px 5px" : "3px 7px",
+          }}
+        >
+          {compact ? `Last ~${past}" est.` : `Last 24h: ~${past}" est.`}
+        </span>
+      )}
+      {next >= 1 && (
+        <span
+          style={{
+            fontSize: compact ? 10 : 11,
+            fontWeight: 700,
+            fontFamily: mono,
+            color: "#c4b5fd",
+            background: "rgba(6,10,19,0.78)",
+            backdropFilter: "blur(4px)",
+            WebkitBackdropFilter: "blur(4px)",
+            border: "1px solid rgba(196,181,253,0.28)",
+            borderRadius: 6,
+            padding: compact ? "2px 5px" : "3px 7px",
+          }}
+        >
+          {compact ? `Next ~${next}" est.` : `Next 24h: ~${next}" est.`}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, onLoadFail }) {
   const wrapRef = useRef(null);
   const isPhoto = isPhotoCam(cam);
   // Photo cams are tiny WebP frames (~25-45 KB); mount all of them immediately
@@ -167,6 +224,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
             </span>
           </button>
         )}
+        {!playing && <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />}
       </div>
     );
   }
@@ -203,6 +261,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
             {compact ? "▶ LIVE" : "▶ LIVE VIDEO — TAP TO PLAY"}
           </button>
         )}
+        {!show && <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />}
       </div>
     );
   }
@@ -277,6 +336,7 @@ function CamFeed({ cam, bucket, eager, compact, onOpenLightbox, onLoadFail }) {
       )}
       {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
       {loaded && frameAt && <PhotoAge at={frameAt} pos={cam.agePos || "right"} compact={compact} />}
+      <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />
     </div>
   );
 }
@@ -333,57 +393,6 @@ function brokenReason(status) {
   if (status.reason === "stale" && status.frameAt) return `stuck · last ${fmtDenver(status.frameAt)}`;
   if (status.reason === "ended") return "stream ended";
   return "feed offline";
-}
-
-function SnowPills({ snowIn, fcstIn, compact }) {
-  const past = snowIn > 0 ? snowIn : 0;
-  const next = Math.round(fcstIn || 0);
-  if (!past && next < 1) return null;
-  return (
-    <div
-      style={{
-        display: "flex",
-        gap: compact ? 4 : 6,
-        flexWrap: "wrap",
-        marginBottom: compact ? 4 : 5,
-      }}
-    >
-      {past > 0 && (
-        <span
-          title="Weather model estimate for snowfall in the past 24h (check the stake photo for current snow on the board)"
-          style={{
-            fontSize: compact ? 10 : 11,
-            fontWeight: 700,
-            fontFamily: mono,
-            color: "#7dd3fc",
-            background: "rgba(125,211,252,0.09)",
-            border: "1px solid rgba(125,211,252,0.22)",
-            borderRadius: 6,
-            padding: compact ? "1px 5px" : "2px 7px",
-          }}
-        >
-          {compact ? `Last ~${past}" est.` : `Last 24h: ~${past}" est.`}
-        </span>
-      )}
-      {next >= 1 && (
-        <span
-          title="Weather model forecast for the next 24h"
-          style={{
-            fontSize: compact ? 10 : 11,
-            fontWeight: 700,
-            fontFamily: mono,
-            color: "#c4b5fd",
-            background: "rgba(196,181,253,0.09)",
-            border: "1px solid rgba(196,181,253,0.22)",
-            borderRadius: 6,
-            padding: compact ? "1px 5px" : "2px 7px",
-          }}
-        >
-          {compact ? `Next ~${next}" est.` : `Next 24h: ~${next}" est.`}
-        </span>
-      )}
-    </div>
-  );
 }
 
 function CamCard({
@@ -475,9 +484,6 @@ function CamCard({
             </CtrlButton>
           </div>
         </div>
-
-        {/* Distinct Past 24h vs Forecast 24h snowfall pills */}
-        <SnowPills snowIn={snowIn} fcstIn={fcstIn} compact={compact} />
       </div>
 
       <CamFeed
@@ -485,6 +491,8 @@ function CamCard({
         bucket={bucket}
         eager={eager}
         compact={compact}
+        snowIn={snowIn}
+        fcstIn={fcstIn}
         onOpenLightbox={onOpenLightbox}
         onLoadFail={onLoadFail}
       />
