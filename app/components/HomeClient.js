@@ -75,11 +75,11 @@ function SnowOverlay({ snowIn, fcstIn, compact }) {
       style={{
         position: "absolute",
         left: compact ? 5 : 8,
-        bottom: compact ? 5 : 8,
+        top: compact ? 5 : 8,
         display: "flex",
-        gap: compact ? 4 : 5,
-        flexWrap: "wrap",
-        maxWidth: "calc(100% - 16px)",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: compact ? 3 : 4,
         pointerEvents: "none",
       }}
     >
