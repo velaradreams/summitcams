@@ -50,6 +50,7 @@ function PhotoAge({ at, pos = "right", compact }) {
     <span
       style={{
         position: "absolute",
+        zIndex: 2,
         [pos === "left" ? "left" : "right"]: compact ? 5 : 8,
         top: compact ? 5 : 8,
         fontSize: compact ? 10 : 11,
@@ -74,6 +75,7 @@ function SnowOverlay({ snowIn, fcstIn, compact }) {
     <div
       style={{
         position: "absolute",
+        zIndex: 2,
         left: compact ? 5 : 8,
         top: compact ? 5 : 8,
         display: "flex",
@@ -125,8 +127,9 @@ function SnowOverlay({ snowIn, fcstIn, compact }) {
 
 function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, onLoadFail }) {
   const wrapRef = useRef(null);
+  const imgRef = useRef(null);
   const isPhoto = isPhotoCam(cam);
-  // Photo cams are tiny WebP frames (~25-45 KB); mount all of them immediately
+  // Photo cams are tiny WebP frames (~35-55 KB); mount all of them immediately
   // (top 3 high priority, rest low priority) so fast scrolling never hits spinners.
   const [seen, setSeen] = useState(Boolean(eager || isPhoto));
   const [loaded, setLoaded] = useState(false);
@@ -269,6 +272,16 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
   const targetSrc = proxySrc(cam, bucket);
   const [displaySrc, setDisplaySrc] = useState(targetSrc);
 
+  // If SSR rendered the <img> and the browser finished loading it before React
+  // hydrated, onLoad will never fire — detect that immediately on mount.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+      setFrameAt(readFrameTime(img.currentSrc || displaySrc));
+    }
+  }, [displaySrc]);
+
   // Flicker-free background refresh: preload the new frame offscreen and only
   // swap once decoded so cards never blank out mid-view.
   useEffect(() => {
@@ -297,12 +310,15 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
       className={compact ? "cam-box-compact" : "cam-box"}
       style={frameStyle("#0a0f1a", compact ? "16/9" : cam.aspect)}
     >
+      {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
       {seen && (
         <button
           type="button"
           onClick={() => onOpenLightbox(cam.id)}
           aria-label={`Zoom ${cam.resort} snow stake`}
           style={{
+            position: "relative",
+            zIndex: 1,
             display: "block",
             width: "100%",
             height: "100%",
@@ -313,6 +329,7 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
           }}
         >
           <img
+            ref={imgRef}
             src={displaySrc}
             alt={`${cam.resort} live snow stake`}
             fetchPriority={eager ? "high" : "low"}
@@ -322,8 +339,6 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
               height: "100%",
               objectFit: "contain",
               display: "block",
-              opacity: loaded ? 1 : 0,
-              transition: "opacity 0.15s ease",
             }}
             onLoad={(e) => {
               setLoaded(true);
@@ -334,7 +349,6 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
           />
         </button>
       )}
-      {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
       {loaded && frameAt && <PhotoAge at={frameAt} pos={cam.agePos || "right"} compact={compact} />}
       <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />
     </div>

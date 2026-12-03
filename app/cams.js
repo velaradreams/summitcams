@@ -119,8 +119,8 @@ export const CAMS = [
     lat: 39.604,
     lon: -106.517,
     seasonal: true,
-    type: "iframe",
-    src: "https://player.brownrice.com/embed/bcsnowstake2",
+    type: "image",
+    src: "https://player.brownrice.com/snapshot/bcsnowstake2",
   },
   {
     id: "loveland-stake",
