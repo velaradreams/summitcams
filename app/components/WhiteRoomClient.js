@@ -88,7 +88,7 @@ function Tile({ cam, bucket, snowIn, onOpenLightbox, onLoadFail }) {
             style={{ fontSize: 11, fontWeight: 700, color: "#7dd3fc", fontFamily: mono, whiteSpace: "nowrap" }}
             title="Estimated snowfall in the past 24 hours"
           >
-            Past 24h: ~{snowIn}&quot;
+            Past 24h: ~{snowIn}&quot; est.
           </span>
         )}
       </div>

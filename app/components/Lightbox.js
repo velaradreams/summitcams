@@ -166,7 +166,7 @@ export default function Lightbox({
                   padding: "4px 10px",
                 }}
               >
-                Past 24h: ~{pastIn}&quot;
+                Past 24h: ~{pastIn}&quot; est.
               </span>
             )}
             {nextIn >= 1 && (
@@ -182,7 +182,7 @@ export default function Lightbox({
                   padding: "4px 10px",
                 }}
               >
-                Forecast 24h: ~{nextIn}&quot;
+                Next 24h: ~{nextIn}&quot; est.
               </span>
             )}
           </div>

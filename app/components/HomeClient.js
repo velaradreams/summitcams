@@ -352,7 +352,7 @@ function SnowPills({ snowIn, fcstIn, compact }) {
             padding: compact ? "1px 5px" : "2px 7px",
           }}
         >
-          {compact ? `Past ~${past}"` : `Past 24h: ~${past}"`}
+          {compact ? `Past ~${past}" est.` : `Past 24h: ~${past}" est.`}
         </span>
       )}
       {next >= 1 && (
@@ -369,7 +369,7 @@ function SnowPills({ snowIn, fcstIn, compact }) {
             padding: compact ? "1px 5px" : "2px 7px",
           }}
         >
-          {compact ? `Fcst ~${next}"` : `Forecast 24h: ~${next}"`}
+          {compact ? `Next ~${next}" est.` : `Next 24h: ~${next}" est.`}
         </span>
       )}
     </div>
