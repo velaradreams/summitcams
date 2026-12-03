@@ -1,7 +1,9 @@
 import { CAMS, upstreamUrl, upstreamHeaders, isSummer } from "../cams";
 
 const HOUR = 3600 * 1000;
-const TIMEOUT_MS = 4000;
+// Runs in cached background revalidation (never blocks visitors), so give slow
+// international cam hosts like watch.hdrelay.io enough headroom to avoid false downs.
+const TIMEOUT_MS = 7500;
 
 // Denver wall-clock pieces for the season and stuck-camera rules.
 function denverNow() {
@@ -75,7 +77,7 @@ export async function checkAllCams() {
     }
     const url = upstreamUrl(cam);
     if (!url) return [cam.id, { state: "ok", verification: v }];
-    try {
+    const probe = async () => {
       const res = await fetch(url, {
         headers: upstreamHeaders(new URL(url).hostname),
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -88,7 +90,7 @@ export async function checkAllCams() {
       const cl = res.headers.get("content-length");
       if (!res.ok || !isImage || cl === "0") {
         res.body?.cancel();
-        return [cam.id, { ...darkState(cam, { reason: "offline", httpStatus: res.status }), verification: v }];
+        return { ...darkState(cam, { reason: "offline", httpStatus: res.status }), verification: v };
       }
       let hasBytes = true;
       if (res.body) {
@@ -98,17 +100,26 @@ export async function checkAllCams() {
         reader.cancel().catch(() => {});
       }
       if (!hasBytes) {
-        return [cam.id, { ...darkState(cam, { reason: "offline", httpStatus: res.status }), verification: v }];
+        return { ...darkState(cam, { reason: "offline", httpStatus: res.status }), verification: v };
       }
       // A camera that stopped often keeps serving its last frame with a 200.
       const lastModified = Date.parse(res.headers.get("last-modified") || "");
       if (cam.freshness !== "none" && Number.isFinite(lastModified) && isStuck(Date.now() - lastModified)) {
         const frameAt = new Date(lastModified).toISOString();
-        return [cam.id, { ...darkState(cam, { reason: "stale", frameAt }), verification: v }];
+        return { ...darkState(cam, { reason: "stale", frameAt }), verification: v };
       }
-      return [cam.id, { state: "ok", verification: v }];
+      return { state: "ok", verification: v };
+    };
+
+    try {
+      return [cam.id, await probe()];
     } catch {
-      return [cam.id, { ...darkState(cam, { reason: "offline", httpStatus: 0 }), verification: v }];
+      // Retry once on transient network/timeout hiccups before flagging offline.
+      try {
+        return [cam.id, await probe()];
+      } catch {
+        return [cam.id, { ...darkState(cam, { reason: "offline", httpStatus: 0 }), verification: v }];
+      }
     }
   });
   const entries = await Promise.all(checks);
