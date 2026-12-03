@@ -166,7 +166,7 @@ export default function Lightbox({
                   padding: "4px 10px",
                 }}
               >
-                Past 24h: ~{pastIn}&quot; est.
+                Last 24h: ~{pastIn}&quot; est.
               </span>
             )}
             {nextIn >= 1 && (

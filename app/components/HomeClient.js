@@ -352,7 +352,7 @@ function SnowPills({ snowIn, fcstIn, compact }) {
             padding: compact ? "1px 5px" : "2px 7px",
           }}
         >
-          {compact ? `Past ~${past}" est.` : `Past 24h: ~${past}" est.`}
+          {compact ? `Last ~${past}" est.` : `Last 24h: ~${past}" est.`}
         </span>
       )}
       {next >= 1 && (
@@ -544,7 +544,7 @@ function SnowStrip({ cams, snow }) {
             flexShrink: 0,
           }}
         >
-          Past 24h (est.):
+          Last 24h (est.):
         </span>
         {top.map((c) => (
           <button
