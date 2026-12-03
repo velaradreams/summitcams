@@ -665,7 +665,7 @@ const sectionHeader = (label) => (
 const COLS_KEY = "sc:cols:v1";
 
 export default function HomeClient({ initialData }) {
-  const { statuses, snow, forecast } = useLiveData(initialData);
+  const { statuses, snow, forecast, snotel } = useLiveData(initialData);
   // Start at rev=0 so initial load hits the shared Edge CDN cache immediately.
   const [bucket, setBucket] = useState(0);
   const [prefs, setPrefs] = useState({ favs: [], hidden: [] });
@@ -1241,8 +1241,8 @@ export default function HomeClient({ initialData }) {
           cams={orderedPhotoCams}
           index={lightboxIndex}
           bucket={bucket}
-          snow={snow}
           forecast={forecast}
+          snotel={snotel}
           isFav={prefs.favs.includes(orderedPhotoCams[lightboxIndex].id)}
           onClose={() => setLightboxId(null)}
           onSelect={(nextIdx) => setLightboxId(orderedPhotoCams[nextIdx]?.id || null)}

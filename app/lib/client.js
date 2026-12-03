@@ -61,6 +61,7 @@ export function useLiveData(initial) {
   const [snow, setSnow] = useState({
     snow: initial?.snow || {},
     forecast: initial?.forecast || {},
+    snotel: initial?.snotel || {},
   });
 
   function loadStatus() {
@@ -72,7 +73,7 @@ export function useLiveData(initial) {
   function loadSnow() {
     return fetch("/api/snow")
       .then((r) => r.json())
-      .then((d) => d.snow && setSnow({ snow: d.snow, forecast: d.forecast || {} }))
+      .then((d) => d.snow && setSnow({ snow: d.snow, forecast: d.forecast || {}, snotel: d.snotel || {} }))
       .catch(() => {});
   }
 
@@ -88,5 +89,5 @@ export function useLiveData(initial) {
     loadSnow();
   }, REFRESH_MS);
 
-  return { statuses, statusReady: true, snow: snow.snow, forecast: snow.forecast };
+  return { statuses, statusReady: true, snow: snow.snow, forecast: snow.forecast, snotel: snow.snotel };
 }

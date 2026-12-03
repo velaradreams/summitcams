@@ -203,7 +203,7 @@ function Tile({ cam, bucket, snowIn, onOpenLightbox, onLoadFail }) {
 }
 
 export default function WhiteRoomClient({ initialData }) {
-  const { statuses, snow, forecast } = useLiveData(initialData);
+  const { statuses, forecast, snotel } = useLiveData(initialData);
   const [bucket, setBucket] = useState(0);
   const [prefs, setPrefs] = useState({ favs: [], hidden: [] });
   const [passFilter, setPassFilter] = useState("all");
@@ -344,8 +344,8 @@ export default function WhiteRoomClient({ initialData }) {
           cams={photoRoster}
           index={lightboxIndex}
           bucket={bucket}
-          snow={snow}
           forecast={forecast}
+          snotel={snotel}
           isFav={prefs.favs.includes(photoRoster[lightboxIndex].id)}
           onClose={() => setLightboxId(null)}
           onSelect={(nextIdx) => setLightboxId(photoRoster[nextIdx]?.id || null)}

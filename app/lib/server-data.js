@@ -12,7 +12,7 @@ const cachedStatuses = unstable_cache(
 
 const cachedSnow = unstable_cache(
   async () => fetchSnow(),
-  ["summitcams-snow-v1"],
+  ["summitcams-snow-v2"],
   { revalidate: 1800 }
 );
 
@@ -23,13 +23,14 @@ export async function getInitialPageData() {
 
   const [statuses, snowData] = await Promise.all([
     withTimeout(cachedStatuses(), {}, 4500),
-    withTimeout(cachedSnow(), { snow: {}, forecast: {} }, 2500),
+    withTimeout(cachedSnow(), { snow: {}, forecast: {}, snotel: {} }, 3500),
   ]);
 
   return {
     statuses,
     snow: snowData.snow || {},
     forecast: snowData.forecast || {},
+    snotel: snowData.snotel || {},
     initialBucket: Math.floor(Date.now() / 60000),
   };
 }
