@@ -1,18 +1,18 @@
 export const metadata = {
-  title: "TV View — SummitCams",
+  title: "TV View | SummitCams",
   description: "Full-screen Colorado snow stake wall built for Apple TV, AirPlay, and Chromecast.",
   alternates: {
     canonical: "/whiteroom",
   },
   openGraph: {
-    title: "SummitCams TV View — Live Colorado Snow Stakes",
+    title: "SummitCams TV View | Live Colorado Snow Stakes",
     description: "Full-screen Colorado snow stake wall built for Apple TV, AirPlay, and Chromecast.",
     siteName: "SummitCams",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SummitCams TV View — Live Colorado Snow Stakes",
+    title: "SummitCams TV View | Live Colorado Snow Stakes",
     description: "Full-screen Colorado snow stake wall built for Apple TV, AirPlay, and Chromecast.",
   },
 };

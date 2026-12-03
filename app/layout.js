@@ -19,21 +19,21 @@ const resorts = [...new Set(CAMS.map((c) => c.resort.replace(/ (Mid-Mountain|Sum
 
 export const metadata = {
   metadataBase: new URL("https://www.summitcams.live"),
-  title: "SummitCams — Live Colorado Snow Stakes",
-  description: `Live snow stake webcams from ${resorts.length} Colorado ski resorts on one page: ${resorts.join(", ")}.`,
+  title: "SummitCams | Live Colorado Snow Stake Webcams",
+  description: `Live snow stake webcams from ${resorts.length} Colorado ski resorts on one page with USDA SNOTEL snowfall readings, daily stake clear times, and 24-hour snow forecasts.`,
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "SummitCams — Live Colorado Snow Stakes",
-    description: "Live snow stake webcams from Colorado ski resorts, all on one page.",
+    title: "SummitCams | Live Colorado Snow Stake Webcams",
+    description: `Live snow stake webcams from ${resorts.length} Colorado ski resorts on one page with USDA SNOTEL readings and daily clear times.`,
     siteName: "SummitCams",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SummitCams — Live Colorado Snow Stakes",
-    description: "Live snow stake webcams from Colorado ski resorts, all on one page.",
+    title: "SummitCams | Live Colorado Snow Stake Webcams",
+    description: `Live snow stake webcams from ${resorts.length} Colorado ski resorts on one page with USDA SNOTEL readings and daily clear times.`,
   },
   appleWebApp: { capable: true, title: "SummitCams", statusBarStyle: "black" },
 };

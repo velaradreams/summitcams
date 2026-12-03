@@ -3,6 +3,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
 import { CAMS, proxySrc } from "../cams";
 import { PREFS_KEY, loadPrefs, useLiveData, useVisibleInterval } from "../lib/client";
+import { PASS_META, slugForCam } from "../lib/resorts";
 import Lightbox from "./Lightbox";
 import { PlayIcon, StarIcon, TvIcon } from "./Icons";
 
@@ -488,28 +489,22 @@ function CamCard({
           }}
         >
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, minWidth: 0, overflow: "hidden" }}>
-            {cam.website ? (
-              <a
-                href={cam.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="resort-link"
-                title={`${cam.resort} official site`}
-                style={{
-                  fontSize: compact ? 13 : 15,
-                  fontWeight: 600,
-                  color: "#f4f6f9",
-                  textDecoration: "none",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {cam.resort}
-              </a>
-            ) : (
-              <span style={{ fontSize: compact ? 13 : 15, fontWeight: 600, color: "#f4f6f9" }}>{cam.resort}</span>
-            )}
+            <a
+              href={`/resort/${slugForCam(cam)}`}
+              className="resort-link"
+              title={`${cam.resort} snow stake details and SNOTEL`}
+              style={{
+                fontSize: compact ? 13 : 15,
+                fontWeight: 600,
+                color: "#f4f6f9",
+                textDecoration: "none",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {cam.resort}
+            </a>
             {snow24 >= 1 && (
               <span
                 title={hasSnotel ? "Measured 24h snowfall at nearby SNOTEL station" : "Estimated 24h snowfall"}
@@ -668,18 +663,31 @@ const PASSES = [
 function PassFilter({ value, onChange }) {
   return (
     <div role="group" aria-label="Filter by ski pass" className="seg">
-      {PASSES.map(([key, label]) => (
-        <button key={key} aria-pressed={value === key} onClick={() => onChange(key)} aria-label={label}>
-          {key === "independent" ? (
-            <>
-              Indep<span className="hide-xs">endent</span>
-              <span className="show-xs">.</span>
-            </>
-          ) : (
-            label
-          )}
-        </button>
-      ))}
+      {PASSES.map(([key, label]) => {
+        const href = key === "all" ? "/" : `/${key}`;
+        return (
+          <a
+            key={key}
+            href={href}
+            aria-current={value === key ? "page" : undefined}
+            aria-label={label}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onChange(key);
+            }}
+          >
+            {key === "independent" ? (
+              <>
+                Indep<span className="hide-xs">endent</span>
+                <span className="show-xs">.</span>
+              </>
+            ) : (
+              label
+            )}
+          </a>
+        );
+      })}
     </div>
   );
 }
@@ -711,14 +719,14 @@ const sectionHeader = (label) => (
   </h2>
 );
 
-export default function HomeClient({ initialData }) {
+export default function HomeClient({ initialData, initialPass = "all", passRoute = false }) {
   const { statuses, snow, forecast, snotel } = useLiveData(initialData);
   const [bucket, setBucket] = useState(0);
   const [prefs, setPrefs] = useState({ favs: [], hidden: [] });
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [recent, setRecent] = useState(null);
-  const [passFilter, setPassFilter] = useState("all");
+  const [passFilter, setPassFilter] = useState(initialPass);
   const [cols, setCols] = useState(1);
   const [clientFailed, setClientFailed] = useState(() => new Set());
   const [lightboxId, setLightboxId] = useState(null);
@@ -746,9 +754,11 @@ export default function HomeClient({ initialData }) {
       const savedCols = Number(localStorage.getItem(COLS_KEY));
       if (savedCols === 1 || savedCols === 2) setCols(savedCols);
     } catch {}
-    const p = new URLSearchParams(window.location.search).get("pass")?.toLowerCase();
-    if (p && PASSES.some(([k]) => k === p)) setPassFilter(p);
-  }, []);
+    if (initialPass === "all") {
+      const p = new URLSearchParams(window.location.search).get("pass")?.toLowerCase();
+      if (p && PASSES.some(([k]) => k === p)) setPassFilter(p);
+    }
+  }, [initialPass]);
 
   const handleColsChange = (nextCols) => {
     setCols(nextCols);
@@ -780,10 +790,12 @@ export default function HomeClient({ initialData }) {
   const handlePassChange = (nextPass) => {
     setPassFilter(nextPass);
     try {
-      const url = new URL(window.location.href);
-      if (nextPass === "all") url.searchParams.delete("pass");
-      else url.searchParams.set("pass", nextPass);
-      window.history.replaceState({}, "", url.toString());
+      const nextPath = nextPass === "all" ? "/" : `/${nextPass}`;
+      window.history.replaceState({}, "", nextPath);
+      document.title =
+        nextPass === "all"
+          ? "SummitCams | Live Colorado Snow Stake Webcams"
+          : PASS_META[nextPass]?.title || "SummitCams";
     } catch {}
   };
 
@@ -984,16 +996,20 @@ export default function HomeClient({ initialData }) {
           padding: 2px;
           flex-shrink: 0;
         }
-        .seg button {
+        .seg a, .seg button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          text-decoration: none;
           font-size: 13px; font-weight: 500;
           color: ${MUTED}; background: transparent; border: none; border-radius: 999px;
           padding: 0 12px; height: 30px; cursor: pointer; white-space: nowrap;
         }
-        .seg button[aria-pressed="true"] { color: #0b0d10; background: #f4f6f9; font-weight: 600; }
+        .seg a[aria-current="page"], .seg button[aria-pressed="true"] { color: #0b0d10; background: #f4f6f9; font-weight: 600; }
         @media (max-width: 380px) {
           .hide-xs { display: none; }
           .show-xs { display: inline; }
-          .seg button { padding: 0 9px; font-size: 12px; }
+          .seg a, .seg button { padding: 0 9px; font-size: 12px; }
         }
         .navrow-wrap { position: relative; }
         .navrow-wrap::after {
@@ -1016,6 +1032,8 @@ export default function HomeClient({ initialData }) {
         .navrow::-webkit-scrollbar { display: none; }
         .ctrl:hover { color: #f4f6f9 !important; }
         .resort-link:hover { text-decoration: underline !important; }
+        .footer-link { color: #cbd5e1; text-decoration: none; }
+        .footer-link:hover { color: #f4f6f9; text-decoration: underline; }
         button:focus-visible, a:focus-visible { outline: 2px solid #f4f6f9; outline-offset: 2px; border-radius: 4px; }
         @media (prefers-reduced-motion: reduce) {
           html { scroll-behavior: auto; }
@@ -1035,31 +1053,48 @@ export default function HomeClient({ initialData }) {
           gap: 10,
         }}
       >
-        <h1
-          style={{
-            fontSize: 20,
-            fontWeight: 700,
-            letterSpacing: "-0.025em",
-            color: "#f4f6f9",
-            margin: 0,
-            lineHeight: 1.1,
-          }}
-        >
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: "smooth" });
+        {passRoute && passFilter !== "all" ? (
+          <div
+            style={{
+              fontSize: 20,
+              fontWeight: 700,
+              letterSpacing: "-0.025em",
+              color: "#f4f6f9",
+              margin: 0,
+              lineHeight: 1.1,
             }}
-            style={{ color: "inherit", textDecoration: "none" }}
           >
-            SummitCams
-          </a>
-        </h1>
+            <a href="/" style={{ color: "inherit", textDecoration: "none" }}>
+              SummitCams
+            </a>
+          </div>
+        ) : (
+          <h1
+            style={{
+              fontSize: 20,
+              fontWeight: 700,
+              letterSpacing: "-0.025em",
+              color: "#f4f6f9",
+              margin: 0,
+              lineHeight: 1.1,
+            }}
+          >
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              style={{ color: "inherit", textDecoration: "none" }}
+            >
+              SummitCams
+            </a>
+          </h1>
+        )}
         <a
           href={passFilter === "all" ? "/whiteroom" : `/whiteroom?pass=${passFilter}`}
           className="wr-link"
-          title="TV View — cast to Apple TV or Chromecast"
+          title="TV View, cast to Apple TV or Chromecast"
         >
           <TvIcon size={14} />
           TV View
@@ -1096,6 +1131,26 @@ export default function HomeClient({ initialData }) {
       {/* Main feed */}
       <main className="main-wrap" style={{ paddingTop: 12, paddingBottom: 48 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {passRoute && passFilter !== "all" && PASS_META[passFilter] && (
+            <div className="section-pad" style={{ paddingTop: 2 }}>
+              <h1
+                style={{
+                  fontSize: 18,
+                  fontWeight: 600,
+                  letterSpacing: "-0.02em",
+                  color: "#f4f6f9",
+                  margin: 0,
+                  lineHeight: 1.25,
+                }}
+              >
+                {PASS_META[passFilter].heading}
+              </h1>
+              <p style={{ fontSize: 13, color: MUTED, margin: "4px 0 0", lineHeight: 1.5 }}>
+                {PASS_META[passFilter].subtitle}
+                {PASS_META[passFilter].note ? ` ${PASS_META[passFilter].note}` : ""}
+              </p>
+            </div>
+          )}
           <div className="section-pad">
             <SnowStrip cams={liveCams} forecast={forecast} />
           </div>
@@ -1157,9 +1212,7 @@ export default function HomeClient({ initialData }) {
                     }}
                   >
                     <a
-                      href={cam.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={`/resort/${slugForCam(cam)}`}
                       className="resort-link"
                       style={{ fontSize: 13, fontWeight: 500, color: "#cbd5e1", textDecoration: "none" }}
                     >
@@ -1207,9 +1260,7 @@ export default function HomeClient({ initialData }) {
                     }}
                   >
                     <a
-                      href={cam.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={`/resort/${slugForCam(cam)}`}
                       className="resort-link"
                       style={{ fontSize: 13, fontWeight: 500, color: "#cbd5e1", textDecoration: "none" }}
                     >
@@ -1280,15 +1331,40 @@ export default function HomeClient({ initialData }) {
             textAlign: "center",
           }}
         >
+          <nav
+            aria-label="Site links"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: "6px 14px",
+              fontSize: 12,
+              marginBottom: 8,
+            }}
+          >
+            <a href="/resorts" className="footer-link">
+              Directory &amp; clear times
+            </a>
+            <a href="/epic" className="footer-link">
+              Epic Pass
+            </a>
+            <a href="/ikon" className="footer-link">
+              Ikon Pass
+            </a>
+            <a href="/independent" className="footer-link">
+              Independent
+            </a>
+            <a href="/whiteroom" className="footer-link">
+              TV View
+            </a>
+          </nav>
           <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.9 }}>
-            summitcams.live · Colorado snow stake webcams
-            <br />
-            Snow data:{" "}
-            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style={{ color: "#cbd5e1" }}>
+            summitcams.live · Colorado snow stake webcams · Snow data:{" "}
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="footer-link">
               Open-Meteo
             </a>{" "}
             &amp; USDA SNOTEL ·{" "}
-            <a href="mailto:aj@summitcams.live" style={{ color: "#cbd5e1" }}>
+            <a href="mailto:aj@summitcams.live" className="footer-link">
               aj@summitcams.live
             </a>
           </div>

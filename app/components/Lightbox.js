@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { proxySrc } from "../cams";
+import { slugForCam } from "../lib/resorts";
 import { CloseIcon, StarIcon } from "./Icons";
 
 const mono = "var(--font-mono), monospace";
@@ -244,6 +245,9 @@ export default function Lightbox({
               {isFav ? "Pinned" : "Pin"}
             </button>
           )}
+          <a href={`/resort/${slugForCam(cam)}`} style={btnStyle}>
+            Resort details
+          </a>
           {cam.website && (
             <a href={cam.website} target="_blank" rel="noopener noreferrer" style={btnStyle}>
               Resort site
