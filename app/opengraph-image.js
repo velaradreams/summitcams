@@ -16,18 +16,18 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "0 90px",
-          background: "#060a13",
-          color: "#fff",
+          background: "#0b0d10",
+          color: "#f4f6f9",
         }}
       >
-        <div style={{ display: "flex", fontSize: 96, fontWeight: 800, letterSpacing: 2 }}>
-          SUMMIT<span style={{ color: "#6ee7b7" }}>CAMS</span>
+        <div style={{ display: "flex", fontSize: 92, fontWeight: 700, letterSpacing: -2 }}>
+          SummitCams
         </div>
-        <div style={{ fontSize: 40, color: "#94a3b8", marginTop: 24 }}>
-          Every Colorado snow stake cam, live, on one page.
+        <div style={{ fontSize: 38, color: "#8d96a5", marginTop: 22 }}>
+          Colorado snow stake webcams, live on one page.
         </div>
-        <div style={{ fontSize: 30, color: "#7dd3fc", marginTop: 40 }}>
-          ❄ Copper · A-Basin · Vail · Breck · Keystone · Loveland · Winter Park · Steamboat
+        <div style={{ fontSize: 28, color: "#7dd3fc", marginTop: 40 }}>
+          Copper · A-Basin · Breck · Vail · Keystone · Loveland · Winter Park · Steamboat
         </div>
       </div>
     ),

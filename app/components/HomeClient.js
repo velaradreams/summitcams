@@ -4,13 +4,14 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } fr
 import { CAMS, proxySrc } from "../cams";
 import { PREFS_KEY, loadPrefs, useLiveData, useVisibleInterval } from "../lib/client";
 import Lightbox from "./Lightbox";
+import { GridIcon, PlayIcon, StarIcon } from "./Icons";
 
 const mono = "var(--font-mono), monospace";
-const STATUS_TEXT = "#94a3b8";
-const DIM_TEXT = "#7b8798";
+const MUTED = "#8d96a5";
+const SUBTLE = "#6b7482";
 const UNDO_MS = 6000;
+const COLS_KEY = "sc:cols:v1";
 
-const minuteBucket = () => Math.floor(Date.now() / 60000);
 const isPhotoCam = (c) => c.type === "image" || c.type === "timecam";
 const isVideoCam = (c) => c.type === "youtube" || c.type === "iframe";
 
@@ -19,11 +20,10 @@ const frameStyle = (bg, aspect = "16/9") => ({
   width: "100%",
   aspectRatio: aspect,
   background: bg,
-  borderRadius: 10,
+  borderRadius: 8,
   overflow: "hidden",
 });
 
-// Capture time the proxy sent for this image (Server-Timing "frame"), or null.
 function readFrameTime(src) {
   try {
     const url = new URL(src, window.location.href).href;
@@ -66,7 +66,7 @@ function TopRightOverlay({ at, stakeClear, pos = "right", compact }) {
         display: "flex",
         flexDirection: "column",
         alignItems: pos === "left" ? "flex-start" : "flex-end",
-        gap: 3,
+        gap: 2,
         pointerEvents: "none",
       }}
     >
@@ -75,10 +75,9 @@ function TopRightOverlay({ at, stakeClear, pos = "right", compact }) {
           style={{
             fontSize: compact ? 10 : 11,
             fontFamily: mono,
-            color: stale ? "#fbbf24" : "#e2e8f0",
-            background: "rgba(6,10,19,0.74)",
-            backdropFilter: "blur(4px)",
-            WebkitBackdropFilter: "blur(4px)",
+            fontVariantNumeric: "tabular-nums",
+            color: stale ? "#f59e0b" : "#f4f6f9",
+            background: "rgba(11, 13, 16, 0.82)",
             borderRadius: 5,
             padding: compact ? "2px 5px" : "2px 7px",
           }}
@@ -91,10 +90,9 @@ function TopRightOverlay({ at, stakeClear, pos = "right", compact }) {
           style={{
             fontSize: 10,
             fontFamily: mono,
+            fontVariantNumeric: "tabular-nums",
             color: "#cbd5e1",
-            background: "rgba(6,10,19,0.72)",
-            backdropFilter: "blur(4px)",
-            WebkitBackdropFilter: "blur(4px)",
+            background: "rgba(11, 13, 16, 0.78)",
             borderRadius: 5,
             padding: "2px 6px",
           }}
@@ -122,15 +120,13 @@ function SnowOverlay({ fcstIn, compact }) {
       <span
         style={{
           fontSize: compact ? 10 : 11,
-          fontWeight: 700,
+          fontWeight: 600,
           fontFamily: mono,
-          color: "#c4b5fd",
-          background: "rgba(6,10,19,0.78)",
-          backdropFilter: "blur(4px)",
-          WebkitBackdropFilter: "blur(4px)",
-          border: "1px solid rgba(196,181,253,0.28)",
-          borderRadius: 6,
-          padding: compact ? "2px 5px" : "3px 7px",
+          fontVariantNumeric: "tabular-nums",
+          color: "#7dd3fc",
+          background: "rgba(11, 13, 16, 0.84)",
+          borderRadius: 5,
+          padding: compact ? "2px 5px" : "2px 7px",
           display: "inline-block",
         }}
       >
@@ -140,12 +136,10 @@ function SnowOverlay({ fcstIn, compact }) {
   );
 }
 
-function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, onLoadFail }) {
+function CamFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFail }) {
   const wrapRef = useRef(null);
   const imgRef = useRef(null);
   const isPhoto = isPhotoCam(cam);
-  // Photo cams are tiny WebP frames (~35-55 KB); mount all of them immediately
-  // (top 3 high priority, rest low priority) so fast scrolling never hits spinners.
   const [seen, setSeen] = useState(Boolean(eager || isPhoto));
   const [loaded, setLoaded] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -185,7 +179,7 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
         ) : (
           <button
             onClick={() => setPlaying(true)}
-            aria-label={`Play ${cam.resort} YouTube live stream`}
+            aria-label={`Play ${cam.resort} live video`}
             style={{
               position: "relative",
               width: "100%",
@@ -193,7 +187,7 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
               padding: 0,
               border: "none",
               cursor: "pointer",
-              background: "#0a0f1a",
+              background: "#111419",
               display: "block",
             }}
           >
@@ -224,25 +218,23 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: 6,
-                  padding: compact ? "6px 10px" : "10px 16px",
+                  gap: 7,
+                  padding: compact ? "6px 10px" : "9px 15px",
                   borderRadius: 999,
-                  background: "rgba(6,10,19,0.86)",
-                  border: "1px solid rgba(239,68,68,0.5)",
-                  color: "#fff",
-                  fontFamily: mono,
-                  fontSize: compact ? 10 : 12,
-                  fontWeight: 700,
-                  letterSpacing: "0.06em",
+                  background: "rgba(11, 13, 16, 0.86)",
+                  border: "1px solid #303744",
+                  color: "#f4f6f9",
+                  fontSize: compact ? 11 : 13,
+                  fontWeight: 600,
                 }}
               >
-                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#ef4444" }} />
-                {compact ? "▶ LIVE" : "▶ PLAY LIVE VIDEO"}
+                <PlayIcon size={compact ? 10 : 12} />
+                {compact ? "Live" : "Play live video"}
               </span>
             </span>
           </button>
         )}
-        {!playing && <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />}
+        {!playing && <SnowOverlay fcstIn={fcstIn} compact={compact} />}
       </div>
     );
   }
@@ -268,18 +260,21 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
               height: "100%",
               border: "none",
               cursor: "pointer",
-              background: "linear-gradient(135deg, #0c1220 0%, #111827 100%)",
-              color: "#e2e8f0",
-              fontFamily: mono,
-              fontSize: compact ? 10 : 12,
-              fontWeight: 600,
-              letterSpacing: "0.08em",
+              background: "#111419",
+              color: "#f4f6f9",
+              fontSize: compact ? 11 : 13,
+              fontWeight: 500,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 7,
             }}
           >
-            {compact ? "▶ LIVE" : "▶ LIVE VIDEO — TAP TO PLAY"}
+            <PlayIcon size={compact ? 10 : 12} />
+            {compact ? "Live" : "Tap to play live video"}
           </button>
         )}
-        {!show && <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />}
+        {!show && <SnowOverlay fcstIn={fcstIn} compact={compact} />}
       </div>
     );
   }
@@ -287,8 +282,6 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
   const targetSrc = proxySrc(cam, bucket);
   const [displaySrc, setDisplaySrc] = useState(targetSrc);
 
-  // If SSR rendered the <img> and the browser finished loading it before React
-  // hydrated, onLoad will never fire — detect that immediately on mount.
   useEffect(() => {
     const img = imgRef.current;
     if (img && img.complete && img.naturalWidth > 0) {
@@ -297,8 +290,6 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
     }
   }, [displaySrc]);
 
-  // Flicker-free background refresh: preload the new frame offscreen and only
-  // swap once decoded so cards never blank out mid-view.
   useEffect(() => {
     if (targetSrc === displaySrc) return;
     if (!loaded) {
@@ -323,7 +314,7 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
     <div
       ref={wrapRef}
       className={compact ? "cam-box-compact" : "cam-box"}
-      style={frameStyle("#0a0f1a", compact ? "16/9" : cam.aspect)}
+      style={frameStyle("#111419", compact ? "16/9" : cam.aspect)}
     >
       {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
       {seen && (
@@ -364,8 +355,13 @@ function CamFeed({ cam, bucket, eager, compact, snowIn, fcstIn, onOpenLightbox, 
           />
         </button>
       )}
-      <TopRightOverlay at={loaded ? frameAt : null} stakeClear={cam.stakeClear} pos={cam.agePos || "right"} compact={compact} />
-      <SnowOverlay snowIn={snowIn} fcstIn={fcstIn} compact={compact} />
+      <TopRightOverlay
+        at={loaded ? frameAt : null}
+        stakeClear={cam.stakeClear}
+        pos={cam.agePos || "right"}
+        compact={compact}
+      />
+      <SnowOverlay fcstIn={fcstIn} compact={compact} />
     </div>
   );
 }
@@ -381,18 +377,15 @@ function CtrlButton({ onClick, label, pressed, active, children }) {
       style={{
         background: "none",
         border: "none",
-        minWidth: 40,
-        minHeight: 40,
+        minWidth: 38,
+        minHeight: 38,
         padding: 0,
-        margin: "-8px -4px",
+        margin: "-7px -4px",
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
         cursor: "pointer",
-        fontSize: 17,
-        lineHeight: 1,
-        color: active ? "#6ee7b7" : DIM_TEXT,
-        fontFamily: mono,
+        color: active ? "#f4f6f9" : SUBTLE,
       }}
     >
       {children}
@@ -427,7 +420,6 @@ function brokenReason(status) {
 function CamCard({
   cam,
   bucket,
-  snowIn,
   fcstIn,
   prefs,
   actions,
@@ -444,14 +436,13 @@ function CamCard({
   return (
     <article className="cam-entry" id={`cam-${cam.id}`}>
       <div className={compact ? "cam-meta-compact" : "cam-meta"}>
-        {/* Single clean header line */}
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             gap: 6,
-            marginBottom: compact ? 3 : 4,
+            marginBottom: compact ? 4 : 5,
           }}
         >
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, minWidth: 0, overflow: "hidden" }}>
@@ -464,8 +455,8 @@ function CamCard({
                 title={`${cam.resort} official site`}
                 style={{
                   fontSize: compact ? 13 : 15,
-                  fontWeight: 700,
-                  color: "#f1f5f9",
+                  fontWeight: 600,
+                  color: "#f4f6f9",
                   textDecoration: "none",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
@@ -475,13 +466,13 @@ function CamCard({
                 {cam.resort}
               </a>
             ) : (
-              <span style={{ fontSize: compact ? 13 : 15, fontWeight: 700, color: "#f1f5f9" }}>{cam.resort}</span>
+              <span style={{ fontSize: compact ? 13 : 15, fontWeight: 600, color: "#f4f6f9" }}>{cam.resort}</span>
             )}
             {subLabel && (
               <span
                 style={{
                   fontSize: 12,
-                  color: DIM_TEXT,
+                  color: MUTED,
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -509,7 +500,7 @@ function CamCard({
               active={favIndex >= 0}
               onClick={(e) => actions.toggleFav(cam.id, e)}
             >
-              {favIndex >= 0 ? "★" : "☆"}
+              <StarIcon filled={favIndex >= 0} size={compact ? 14 : 16} />
             </CtrlButton>
           </div>
         </div>
@@ -520,7 +511,6 @@ function CamCard({
         bucket={bucket}
         eager={eager}
         compact={compact}
-        snowIn={snowIn}
         fcstIn={fcstIn}
         onOpenLightbox={onOpenLightbox}
         onLoadFail={onLoadFail}
@@ -535,16 +525,15 @@ function UndoStub({ recent, onUndo }) {
     <div
       data-undo-stub
       style={{
-        height: Math.min(recent.height || 84, 120),
+        height: Math.min(recent.height || 80, 110),
         display: "flex",
         alignItems: "center",
         gap: 12,
         padding: "0 16px",
-        borderRadius: 10,
-        border: "1px dashed #1e293b",
-        fontSize: 12,
-        color: STATUS_TEXT,
-        fontFamily: mono,
+        borderRadius: 8,
+        border: "1px dashed #252a33",
+        fontSize: 13,
+        color: MUTED,
         boxSizing: "border-box",
       }}
     >
@@ -554,13 +543,13 @@ function UndoStub({ recent, onUndo }) {
       <button
         onClick={onUndo}
         style={{
-          background: "none",
-          border: "1px solid #334155",
+          background: "#15181e",
+          border: "1px solid #303744",
           borderRadius: 999,
-          color: "#6ee7b7",
-          fontFamily: mono,
+          color: "#f4f6f9",
           fontSize: 12,
-          padding: "6px 14px",
+          fontWeight: 500,
+          padding: "5px 12px",
           cursor: "pointer",
         }}
       >
@@ -584,9 +573,8 @@ function SnowStrip({ cams, forecast }) {
       >
         <span
           style={{
-            fontSize: 11,
-            color: DIM_TEXT,
-            fontFamily: mono,
+            fontSize: 12,
+            color: MUTED,
             whiteSpace: "nowrap",
             flexShrink: 0,
           }}
@@ -597,10 +585,13 @@ function SnowStrip({ cams, forecast }) {
           <button
             key={c.id}
             className="chip"
-            style={{ color: "#c4b5fd", padding: "4px 10px" }}
+            style={{ color: "#7dd3fc", padding: "4px 10px" }}
             onClick={() => document.getElementById(`cam-${c.id}`)?.scrollIntoView({ block: "start" })}
           >
-            {c.resort} ~{Math.round(forecast[c.id])}&quot;
+            {c.resort}{" "}
+            <span style={{ fontFamily: mono, fontVariantNumeric: "tabular-nums" }}>
+              ~{Math.round(forecast[c.id])}&quot;
+            </span>
           </button>
         ))}
       </div>
@@ -622,11 +613,11 @@ function PassFilter({ value, onChange }) {
         <button key={key} aria-pressed={value === key} onClick={() => onChange(key)} aria-label={label}>
           {key === "independent" ? (
             <>
-              INDEP<span className="hide-xs">ENDENT</span>
+              Indep<span className="hide-xs">endent</span>
               <span className="show-xs">.</span>
             </>
           ) : (
-            label.toUpperCase()
+            label
           )}
         </button>
       ))}
@@ -650,11 +641,10 @@ function ColsToggle({ cols, onChange }) {
 const sectionHeader = (label) => (
   <h2
     style={{
-      fontSize: 11,
-      fontWeight: 700,
-      color: DIM_TEXT,
-      letterSpacing: "0.16em",
-      fontFamily: mono,
+      fontSize: 12,
+      fontWeight: 600,
+      color: MUTED,
+      letterSpacing: "0.02em",
       margin: "6px 2px 0",
     }}
   >
@@ -662,11 +652,8 @@ const sectionHeader = (label) => (
   </h2>
 );
 
-const COLS_KEY = "sc:cols:v1";
-
 export default function HomeClient({ initialData }) {
   const { statuses, snow, forecast, snotel } = useLiveData(initialData);
-  // Start at rev=0 so initial load hits the shared Edge CDN cache immediately.
   const [bucket, setBucket] = useState(0);
   const [prefs, setPrefs] = useState({ favs: [], hidden: [] });
   const [prefsLoaded, setPrefsLoaded] = useState(false);
@@ -678,7 +665,6 @@ export default function HomeClient({ initialData }) {
   const [lightboxId, setLightboxId] = useState(null);
   const anchorRef = useRef(null);
 
-  // Refresh frames every 3 minutes while tab is visible (and retry any client-failed cams).
   useVisibleInterval(() => {
     setBucket(Math.floor(Date.now() / 180000));
     setClientFailed((prev) => (prev.size > 0 ? new Set() : prev));
@@ -691,7 +677,6 @@ export default function HomeClient({ initialData }) {
       const savedCols = Number(localStorage.getItem(COLS_KEY));
       if (savedCols === 1 || savedCols === 2) setCols(savedCols);
     } catch {}
-    // Support shareable ?pass=ikon|epic|independent links.
     const p = new URLSearchParams(window.location.search).get("pass")?.toLowerCase();
     if (p && PASSES.some(([k]) => k === p)) setPassFilter(p);
   }, []);
@@ -757,18 +742,15 @@ export default function HomeClient({ initialData }) {
   const hiddenCams = CAMS.filter((c) => prefs.hidden.includes(c.id));
   const visibleCams = CAMS.filter((c) => !prefs.hidden.includes(c.id) && inPass(c));
 
-  // Broken cams always go to the bottom (even if pinned).
   const brokenCams = visibleCams.filter((c) => effectiveState(c.id) === "down");
   const offseasonCams = visibleCams.filter((c) => effectiveState(c.id) === "offseason");
   const liveCams = visibleCams.filter((c) => effectiveState(c.id) === "ok");
 
-  // Favorites: live pinned cams only (photo stakes first, video stakes after).
   const favCams = prefs.favs
     .map((id) => byId[id])
     .filter((c) => c && !prefs.hidden.includes(c.id) && inPass(c) && effectiveState(c.id) === "ok");
   const favSet = new Set(favCams.map((c) => c.id));
 
-  // Remaining live cams: photo stakes grouped by region, YouTube/video stakes at the bottom.
   const remainingLive = liveCams.filter((c) => !favSet.has(c.id));
   const bySnowDesc = (a, b) => (snow[b.id] || 0) - (snow[a.id] || 0);
   const photoLiveCams = remainingLive.filter(isPhotoCam).sort(bySnowDesc);
@@ -837,14 +819,12 @@ export default function HomeClient({ initialData }) {
       }),
   };
 
-  // Ordered list of all live photo cams for the in-page lightbox swipe/arrows.
   const orderedPhotoCams = useMemo(
     () => favCams.filter(isPhotoCam).concat(photoLiveCams),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [favCams, photoLiveCams]
   );
 
-  // First 3 photo cams load eagerly at high priority (zero IntersectionObserver delay).
   const eagerIds = useMemo(
     () => new Set(orderedPhotoCams.slice(0, 3).map((c) => c.id)),
     [orderedPhotoCams]
@@ -859,7 +839,6 @@ export default function HomeClient({ initialData }) {
         key={cam.id}
         cam={cam}
         bucket={bucket}
-        snowIn={snow[cam.id]}
         fcstIn={forecast[cam.id]}
         prefs={prefs}
         actions={actions}
@@ -882,35 +861,31 @@ export default function HomeClient({ initialData }) {
   const listClass = compact ? "cam-grid" : "cam-stack";
 
   return (
-    <div style={{ minHeight: "100vh", background: "#060a13", color: "#e2e8f0" }}>
+    <div style={{ minHeight: "100vh", background: "#0b0d10", color: "#f4f6f9" }}>
       <style>{`
         @keyframes shimmer {
           0% { background-position: 200% 0; }
           100% { background-position: -200% 0; }
         }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
         .cam-shimmer {
           position: absolute;
           inset: 0;
-          background: linear-gradient(90deg, #0a0f1a 25%, #111b2e 50%, #0a0f1a 75%);
+          background: linear-gradient(90deg, #111419 25%, #1a1f27 50%, #111419 75%);
           background-size: 200% 100%;
           animation: shimmer 1.6s ease-in-out infinite;
           pointer-events: none;
         }
-        .brand-dot { animation: pulse 2.5s ease-in-out infinite; }
         .cam-entry { scroll-margin-top: 60px; }
         .chip {
-          font-family: var(--font-mono), monospace;
-          font-size: 12px; letter-spacing: 0.04em;
-          color: ${DIM_TEXT}; background: #0c1220;
-          border: 1px solid #1e293b; border-radius: 999px;
-          padding: 6px 11px; cursor: pointer; white-space: nowrap;
+          font-size: 12px; font-weight: 500;
+          color: ${MUTED}; background: #15181e;
+          border: 1px solid #252a33; border-radius: 999px;
+          padding: 5px 11px; cursor: pointer; white-space: nowrap;
         }
-        .chip:hover { color: #6ee7b7; border-color: #334155; }
+        .chip:hover { color: #f4f6f9; border-color: #3a4250; }
         .wrap { max-width: 1320px; margin: 0 auto; padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
         .main-wrap { max-width: 1320px; margin: 0 auto; padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
-        /* Desktop defaults to 3-column grid; tablet 2-column; mobile 1-column full-bleed (with 2x toggle) */
-        .cam-stack, .cam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .cam-stack, .cam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
         .cam-meta, .cam-meta-compact { padding: 0 2px; }
         .section-pad { padding: 0; }
         @media (min-width: 641px) {
@@ -918,7 +893,7 @@ export default function HomeClient({ initialData }) {
           .cam-box, .cam-box-compact { aspect-ratio: 16/9 !important; }
         }
         @media (max-width: 1023px) and (min-width: 641px) {
-          .cam-stack, .cam-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+          .cam-stack, .cam-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
         }
         @media (max-width: 640px) {
           .wrap { padding-left: 10px; padding-right: 10px; }
@@ -928,40 +903,53 @@ export default function HomeClient({ initialData }) {
           .cam-meta { padding: 0 10px; }
           .section-pad { padding: 0 10px; }
           .cam-box { border-radius: 0 !important; }
-          .cam-box-compact { border-radius: 8px !important; }
+          .cam-box-compact { border-radius: 6px !important; }
         }
-        @media (max-width: 400px) { .hide-narrow { display: none; } }
         .show-xs { display: none; }
-        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-        .seg { display: inline-flex; border: 1px solid #1e293b; border-radius: 999px; overflow: hidden; flex-shrink: 0; }
-        .seg button {
-          font-family: var(--font-mono), monospace; font-size: 12px; letter-spacing: 0.04em;
-          color: ${DIM_TEXT}; background: #0c1220; border: none; padding: 0 11px;
-          height: 34px; cursor: pointer; white-space: nowrap;
+        .seg {
+          display: inline-flex;
+          background: #15181e;
+          border: 1px solid #252a33;
+          border-radius: 999px;
+          padding: 2px;
+          flex-shrink: 0;
         }
-        .seg button + button { border-left: 1px solid #1e293b; }
-        .seg button[aria-pressed="true"] { color: #060a13; background: #6ee7b7; font-weight: 700; }
+        .seg button {
+          font-size: 13px; font-weight: 500;
+          color: ${MUTED}; background: transparent; border: none; border-radius: 999px;
+          padding: 0 12px; height: 30px; cursor: pointer; white-space: nowrap;
+        }
+        .seg button[aria-pressed="true"] { color: #0b0d10; background: #f4f6f9; font-weight: 600; }
         @media (max-width: 380px) {
           .hide-xs { display: none; }
           .show-xs { display: inline; }
-          .seg button { padding: 0 8px; font-size: 11px; }
+          .seg button { padding: 0 9px; font-size: 12px; }
         }
         .navrow-wrap { position: relative; }
         .navrow-wrap::after {
           content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 24px;
-          background: linear-gradient(90deg, transparent, #060a13);
+          background: linear-gradient(90deg, transparent, #0b0d10);
           pointer-events: none;
         }
-        a, button, select { -webkit-tap-highlight-color: transparent; }
+        .wr-link {
+          font-size: 13px; font-weight: 500;
+          color: #f4f6f9; background: #15181e;
+          border: 1px solid #252a33; border-radius: 999px;
+          padding: 6px 12px; text-decoration: none;
+          display: inline-flex; align-items: center; gap: 6px;
+          white-space: nowrap; flex-shrink: 0;
+        }
+        .wr-link:hover { background: #1c2028; border-color: #363e4b; }
+        a, button { -webkit-tap-highlight-color: transparent; }
         html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
         .navrow { scrollbar-width: none; }
         .navrow::-webkit-scrollbar { display: none; }
-        .ctrl:hover { color: #6ee7b7 !important; }
-        .resort-link:hover { color: #6ee7b7 !important; text-decoration: underline !important; }
-        button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; border-radius: 4px; }
+        .ctrl:hover { color: #f4f6f9 !important; }
+        .resort-link:hover { text-decoration: underline !important; }
+        button:focus-visible, a:focus-visible { outline: 2px solid #f4f6f9; outline-offset: 2px; border-radius: 4px; }
         @media (prefers-reduced-motion: reduce) {
           html { scroll-behavior: auto; }
-          .brand-dot, .cam-shimmer { animation: none; }
+          .cam-shimmer { animation: none; }
         }
       `}</style>
 
@@ -969,69 +957,48 @@ export default function HomeClient({ initialData }) {
       <header
         className="wrap"
         style={{
-          paddingTop: 10,
-          paddingBottom: 6,
+          paddingTop: 12,
+          paddingBottom: 8,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           gap: 10,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-          <div
-            className="brand-dot"
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              background: "#6ee7b7",
-              boxShadow: "0 0 8px rgba(110,231,183,0.5)",
-              flexShrink: 0,
-            }}
-          />
-          <h1 style={{ fontSize: 19, fontWeight: 800, letterSpacing: "0.01em", color: "#fff", margin: 0, lineHeight: 1.1 }}>
-            SUMMIT<span style={{ color: "#6ee7b7" }}>CAMS</span>
-          </h1>
-        </div>
-        <a
-          href="/whiteroom"
+        <h1
           style={{
-            fontSize: 12,
+            fontSize: 20,
             fontWeight: 700,
-            letterSpacing: "0.08em",
-            fontFamily: mono,
-            color: "#6ee7b7",
-            background: "rgba(110,231,183,0.08)",
-            border: "1px solid rgba(110,231,183,0.35)",
-            borderRadius: 999,
-            padding: "6px 11px",
-            textDecoration: "none",
-            whiteSpace: "nowrap",
-            flexShrink: 0,
+            letterSpacing: "-0.025em",
+            color: "#f4f6f9",
+            margin: 0,
+            lineHeight: 1.1,
           }}
         >
-          ❄ <span className="hide-narrow">THE </span>WHITE ROOM
+          SummitCams
+        </h1>
+        <a href="/whiteroom" className="wr-link">
+          <GridIcon size={13} />
+          White Room
         </a>
       </header>
 
-      {/* Sticky pass filter + 1x/2x toggle */}
+      {/* Sticky pass filter + mobile 1x/2x toggle */}
       <nav
         aria-label="Filters"
         style={{
           position: "sticky",
           top: 0,
           zIndex: 5,
-          background: "rgba(6,10,19,0.95)",
-          backdropFilter: "blur(6px)",
-          WebkitBackdropFilter: "blur(6px)",
-          borderBottom: "1px solid #0f172a",
+          background: "#0b0d10",
+          borderBottom: "1px solid #1a1e25",
         }}
       >
         <div
           className="wrap"
           style={{
-            paddingTop: 7,
-            paddingBottom: 7,
+            paddingTop: 8,
+            paddingBottom: 8,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -1044,14 +1011,14 @@ export default function HomeClient({ initialData }) {
       </nav>
 
       {/* Main feed */}
-      <main className="main-wrap" style={{ paddingTop: 10, paddingBottom: 48 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <main className="main-wrap" style={{ paddingTop: 12, paddingBottom: 48 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="section-pad">
             <SnowStrip cams={liveCams} forecast={forecast} />
           </div>
 
           {liveCams.length === 0 && (
-            <div className="section-pad" style={{ fontSize: 13, color: STATUS_TEXT, fontFamily: mono, paddingTop: 16 }}>
+            <div className="section-pad" style={{ fontSize: 13, color: MUTED, paddingTop: 16 }}>
               No live {PASSES.find(([k]) => k === passFilter)?.[1]} snow stake cams right now.
             </div>
           )}
@@ -1059,7 +1026,7 @@ export default function HomeClient({ initialData }) {
           {/* 1. Favorites */}
           {showFavSection && (
             <>
-              <div className="section-pad">{sectionHeader("★ FAVORITES")}</div>
+              <div className="section-pad">{sectionHeader("Pinned")}</div>
               <div className={listClass}>{renderList(favCams, "fav", true)}</div>
             </>
           )}
@@ -1069,28 +1036,28 @@ export default function HomeClient({ initialData }) {
             <div className={listClass}>{renderList(photoLiveCams, "photos", false)}</div>
           )}
 
-          {/* 3. Live Video / YouTube Stakes (always below photo stakes) */}
+          {/* 3. Live Video / YouTube Stakes */}
           {videoLiveCams.length > 0 && (
             <div
               id="section-live-video"
-              style={{ display: "flex", flexDirection: "column", gap: 12, scrollMarginTop: 60, marginTop: 6 }}
+              style={{ display: "flex", flexDirection: "column", gap: 12, scrollMarginTop: 60, marginTop: 8 }}
             >
-              <div className="section-pad">{sectionHeader("▶ LIVE VIDEO STAKES")}</div>
+              <div className="section-pad">{sectionHeader("Live video stakes")}</div>
               <div className={listClass}>{renderList(videoLiveCams, "video", false)}</div>
             </div>
           )}
 
-          {/* 4. Broken / Offline Stakes (always compact at the bottom) */}
+          {/* 4. Broken / Offline Stakes */}
           {brokenCams.length > 0 && (
             <div className="section-pad" style={{ marginTop: 8 }}>
-              {sectionHeader("⚠ CURRENTLY OFFLINE")}
+              {sectionHeader("Currently offline")}
               <div
                 style={{
                   marginTop: 8,
-                  border: "1px solid #131c2e",
-                  borderRadius: 10,
+                  border: "1px solid #222730",
+                  borderRadius: 8,
                   overflow: "hidden",
-                  background: "#0a0f1a",
+                  background: "#111419",
                 }}
               >
                 {brokenCams.map((cam, i) => (
@@ -1103,7 +1070,7 @@ export default function HomeClient({ initialData }) {
                       alignItems: "center",
                       gap: 10,
                       padding: "10px 14px",
-                      borderTop: i > 0 ? "1px solid #131c2e" : "none",
+                      borderTop: i > 0 ? "1px solid #1e232b" : "none",
                     }}
                   >
                     <a
@@ -1111,11 +1078,19 @@ export default function HomeClient({ initialData }) {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="resort-link"
-                      style={{ fontSize: 13, fontWeight: 600, color: STATUS_TEXT, textDecoration: "none" }}
+                      style={{ fontSize: 13, fontWeight: 500, color: "#cbd5e1", textDecoration: "none" }}
                     >
                       {cam.resort}
                     </a>
-                    <span style={{ fontSize: 11, color: "#fbbf24", fontFamily: mono, whiteSpace: "nowrap" }}>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        color: "#f59e0b",
+                        fontFamily: mono,
+                        fontVariantNumeric: "tabular-nums",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {brokenReason(statuses[cam.id])}
                     </span>
                   </div>
@@ -1127,13 +1102,14 @@ export default function HomeClient({ initialData }) {
           {/* 5. Off-season */}
           {offseasonCams.length > 0 && (
             <div className="section-pad" style={{ marginTop: 8 }}>
-              {sectionHeader("❄ OFF-SEASON")}
+              {sectionHeader("Off-season")}
               <div
                 style={{
                   marginTop: 8,
-                  border: "1px solid #131c2e",
-                  borderRadius: 10,
+                  border: "1px solid #222730",
+                  borderRadius: 8,
                   overflow: "hidden",
+                  background: "#111419",
                 }}
               >
                 {offseasonCams.map((cam, i) => (
@@ -1144,7 +1120,7 @@ export default function HomeClient({ initialData }) {
                       justifyContent: "space-between",
                       alignItems: "center",
                       padding: "10px 14px",
-                      borderTop: i > 0 ? "1px solid #0c1220" : "none",
+                      borderTop: i > 0 ? "1px solid #1e232b" : "none",
                     }}
                   >
                     <a
@@ -1152,15 +1128,16 @@ export default function HomeClient({ initialData }) {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="resort-link"
-                      style={{ fontSize: 13, fontWeight: 600, color: STATUS_TEXT, textDecoration: "none" }}
+                      style={{ fontSize: 13, fontWeight: 500, color: "#cbd5e1", textDecoration: "none" }}
                     >
                       {cam.resort}
                     </a>
                     <span
                       style={{
                         fontSize: 12,
-                        color: opensLabel(cam.opens) ? "#6ee7b7" : DIM_TEXT,
+                        color: opensLabel(cam.opens) ? "#f4f6f9" : MUTED,
                         fontFamily: mono,
+                        fontVariantNumeric: "tabular-nums",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -1177,8 +1154,8 @@ export default function HomeClient({ initialData }) {
             <div className="section-pad" style={{ textAlign: "center", marginTop: 4 }}>
               <button className="chip" onClick={() => setShowHidden((s) => !s)}>
                 {showHidden
-                  ? "COLLAPSE HIDDEN"
-                  : `${hiddenCams.length} HIDDEN CAM${hiddenCams.length > 1 ? "S" : ""} — SHOW`}
+                  ? "Collapse hidden"
+                  : `${hiddenCams.length} hidden cam${hiddenCams.length > 1 ? "s" : ""} · show`}
               </button>
               {showHidden && (
                 <div style={{ marginTop: 10 }}>
@@ -1190,17 +1167,17 @@ export default function HomeClient({ initialData }) {
                         justifyContent: "space-between",
                         alignItems: "center",
                         padding: "8px 14px",
-                        fontSize: 12,
-                        color: STATUS_TEXT,
+                        fontSize: 13,
+                        color: MUTED,
                       }}
                     >
                       <span>{cam.resort}</span>
                       <button
                         className="chip"
                         onClick={() => actions.unhide(cam.id)}
-                        style={{ color: "#6ee7b7", padding: "4px 10px" }}
+                        style={{ color: "#f4f6f9", padding: "4px 10px" }}
                       >
-                        unhide
+                        Unhide
                       </button>
                     </div>
                   ))}
@@ -1214,21 +1191,21 @@ export default function HomeClient({ initialData }) {
         <footer
           className="section-pad"
           style={{
-            marginTop: 44,
+            marginTop: 48,
             paddingTop: 18,
-            borderTop: "1px solid rgba(255,255,255,0.05)",
+            borderTop: "1px solid #1a1e25",
             textAlign: "center",
           }}
         >
-          <div style={{ fontSize: 12, color: DIM_TEXT, fontFamily: mono, lineHeight: 1.9 }}>
-            summitcams.live — Colorado snow stake webcams
+          <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.9 }}>
+            summitcams.live · Colorado snow stake webcams
             <br />
             Snow data:{" "}
-            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style={{ color: STATUS_TEXT }}>
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style={{ color: "#cbd5e1" }}>
               Open-Meteo
             </a>{" "}
-            ·{" "}
-            <a href="mailto:aj@summitcams.live" style={{ color: STATUS_TEXT }}>
+            &amp; USDA SNOTEL ·{" "}
+            <a href="mailto:aj@summitcams.live" style={{ color: "#cbd5e1" }}>
               aj@summitcams.live
             </a>
           </div>

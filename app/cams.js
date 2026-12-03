@@ -141,6 +141,7 @@ export const CAMS = [
     lon: -105.9,
     snotel: { id: "602:CO:SNTL", name: "Loveland Basin", elev: "11,410'" },
     seasonal: true,
+    stakeClear: "4 PM",
     aspect: "4/3",
     type: "image",
     src: "https://cams.skiloveland.com/snowcam/snowcam.jpg",
@@ -159,6 +160,7 @@ export const CAMS = [
     lon: -105.583,
     snotel: { id: "564:CO:SNTL", name: "Lake Eldora", elev: "9,700'" },
     seasonal: true,
+    stakeClear: "4:30 PM",
     type: "image",
     src: "https://watch.hdrelay.io/api/public/poster/cam_eldora___snow_stake_1792456287972",
   },
@@ -323,6 +325,7 @@ export const CAMS = [
     lon: -106.332,
     snotel: { id: "701:CO:SNTL", name: "Porphyry Creek", elev: "10,790'" },
     seasonal: true,
+    stakeClear: "5:30 AM",
     type: "image",
     // webcam.io: latest.jpg keeps returning 200 with the last frame when the cam
     // stops — the health check's Last-Modified staleness test catches that.
@@ -359,6 +362,7 @@ export const CAMS = [
     lat: 39.3995,
     lon: -107.3384,
     seasonal: true,
+    stakeClear: "4 PM",
     type: "image",
     src: "https://g0.ipcamlive.com/player/snapshot.php?alias=sunlightsnowstake",
   },

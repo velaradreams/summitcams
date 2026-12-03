@@ -6,8 +6,8 @@ export default function manifest() {
       "Live snow stake webcams from Colorado ski resorts, all on one page.",
     start_url: "/",
     display: "standalone",
-    background_color: "#060a13",
-    theme_color: "#060a13",
+    background_color: "#0b0d10",
+    theme_color: "#0b0d10",
     icons: [
       {
         src: "/icon.svg",

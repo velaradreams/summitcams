@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { proxySrc } from "../cams";
+import { CloseIcon, StarIcon } from "./Icons";
 
 const mono = "var(--font-mono), monospace";
 
@@ -62,13 +63,13 @@ export default function Lightbox({
   };
 
   const btnStyle = {
-    background: "#0f172a",
-    border: "1px solid #1e293b",
+    background: "#15181e",
+    border: "1px solid #252a33",
     borderRadius: 999,
-    color: "#e2e8f0",
-    fontFamily: mono,
-    fontSize: 12,
-    padding: "8px 13px",
+    color: "#f4f6f9",
+    fontSize: 13,
+    fontWeight: 500,
+    padding: "8px 14px",
     minHeight: 40,
     cursor: "pointer",
     textDecoration: "none",
@@ -91,7 +92,7 @@ export default function Lightbox({
         position: "fixed",
         inset: 0,
         zIndex: 100,
-        background: "rgba(3, 6, 12, 0.96)",
+        background: "rgba(9, 11, 14, 0.96)",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -102,12 +103,20 @@ export default function Lightbox({
       {/* Top bar */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: "#f4f6f9", lineHeight: 1.2 }}>
             {cam.resort}
           </div>
-          <div style={{ fontSize: 12, color: "#94a3b8", fontFamily: mono, marginTop: 2 }}>
+          <div
+            style={{
+              fontSize: 12,
+              color: "#8d96a5",
+              fontFamily: mono,
+              fontVariantNumeric: "tabular-nums",
+              marginTop: 2,
+            }}
+          >
             {cam.elevation}
-            {cam.stakeClear ? ` · cleared ${cam.stakeClear}` : ""}
+            {cam.stakeClear ? ` · Cleared ${cam.stakeClear}` : ""}
             {hasMultiple ? ` · ${index + 1}/${cams.length}` : ""}
           </div>
         </div>
@@ -116,18 +125,17 @@ export default function Lightbox({
           aria-label="Close full-screen view"
           style={{
             ...btnStyle,
-            minWidth: 44,
-            minHeight: 44,
+            minWidth: 42,
+            minHeight: 42,
             justifyContent: "center",
             padding: 0,
-            fontSize: 16,
           }}
         >
-          ✕
+          <CloseIcon size={16} />
         </button>
       </div>
 
-      {/* Full-res photo (cached preview renders immediately, full-res swaps in seamlessly) */}
+      {/* Full-res photo */}
       <div
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
@@ -150,8 +158,8 @@ export default function Lightbox({
             maxWidth: "100%",
             maxHeight: "100%",
             objectFit: "contain",
-            borderRadius: 8,
-            background: "#0a0f1a",
+            borderRadius: 6,
+            background: "#111419",
             display: fullLoadedId === cam.id ? "none" : "block",
           }}
         />
@@ -164,14 +172,14 @@ export default function Lightbox({
             maxWidth: "100%",
             maxHeight: "100%",
             objectFit: "contain",
-            borderRadius: 8,
-            background: "#0a0f1a",
+            borderRadius: 6,
+            background: "#111419",
             display: fullLoadedId === cam.id ? "block" : "none",
           }}
         />
       </div>
 
-      {/* Bottom info + thumb controls */}
+      {/* Bottom info + controls */}
       <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
         {(sensor || nextIn >= 1) && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
@@ -180,11 +188,12 @@ export default function Lightbox({
                 style={{
                   fontSize: 12,
                   fontFamily: mono,
-                  fontWeight: 600,
+                  fontVariantNumeric: "tabular-nums",
+                  fontWeight: 500,
                   color: "#7dd3fc",
-                  background: "rgba(125,211,252,0.08)",
-                  border: "1px solid rgba(125,211,252,0.22)",
-                  borderRadius: 999,
+                  background: "#15181e",
+                  border: "1px solid #252a33",
+                  borderRadius: 6,
                   padding: "4px 10px",
                 }}
               >
@@ -196,11 +205,12 @@ export default function Lightbox({
                 style={{
                   fontSize: 12,
                   fontFamily: mono,
-                  fontWeight: 700,
-                  color: "#c4b5fd",
-                  background: "rgba(196,181,253,0.1)",
-                  border: "1px solid rgba(196,181,253,0.25)",
-                  borderRadius: 999,
+                  fontVariantNumeric: "tabular-nums",
+                  fontWeight: 600,
+                  color: "#7dd3fc",
+                  background: "#15181e",
+                  border: "1px solid #252a33",
+                  borderRadius: 6,
                   padding: "4px 10px",
                 }}
               >
@@ -217,7 +227,7 @@ export default function Lightbox({
               style={btnStyle}
               aria-label="Previous camera"
             >
-              ‹ Prev
+              Prev
             </button>
           )}
           {onToggleFav && (
@@ -225,16 +235,18 @@ export default function Lightbox({
               onClick={() => onToggleFav(cam.id)}
               style={{
                 ...btnStyle,
-                color: isFav ? "#6ee7b7" : "#e2e8f0",
-                borderColor: isFav ? "rgba(110,231,183,0.4)" : "#1e293b",
+                background: isFav ? "#f4f6f9" : "#15181e",
+                color: isFav ? "#0b0d10" : "#f4f6f9",
+                borderColor: isFav ? "#f4f6f9" : "#252a33",
               }}
             >
-              {isFav ? "★ Pinned" : "☆ Pin"}
+              <StarIcon filled={isFav} size={14} />
+              {isFav ? "Pinned" : "Pin"}
             </button>
           )}
           {cam.website && (
             <a href={cam.website} target="_blank" rel="noopener noreferrer" style={btnStyle}>
-              Site ↗
+              Resort site
             </a>
           )}
           {onHide && (
@@ -243,7 +255,7 @@ export default function Lightbox({
                 onHide(cam.id);
                 onClose();
               }}
-              style={{ ...btnStyle, color: "#94a3b8" }}
+              style={{ ...btnStyle, color: "#8d96a5" }}
             >
               Hide
             </button>
@@ -254,7 +266,7 @@ export default function Lightbox({
               style={btnStyle}
               aria-label="Next camera"
             >
-              Next ›
+              Next
             </button>
           )}
         </div>
