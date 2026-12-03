@@ -106,10 +106,9 @@ function TopRightOverlay({ at, stakeClear, pos = "right", compact }) {
   );
 }
 
-function SnowOverlay({ snowIn, fcstIn, compact }) {
-  const past = snowIn > 0 ? snowIn : 0;
+function SnowOverlay({ fcstIn, compact }) {
   const next = Math.round(fcstIn || 0);
-  if (!past && next < 1) return null;
+  if (next < 1) return null;
   return (
     <div
       style={{
@@ -117,49 +116,26 @@ function SnowOverlay({ snowIn, fcstIn, compact }) {
         zIndex: 2,
         left: compact ? 5 : 8,
         top: compact ? 5 : 8,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "flex-start",
-        gap: compact ? 3 : 4,
         pointerEvents: "none",
       }}
     >
-      {past > 0 && (
-        <span
-          style={{
-            fontSize: compact ? 10 : 11,
-            fontWeight: 700,
-            fontFamily: mono,
-            color: "#7dd3fc",
-            background: "rgba(6,10,19,0.78)",
-            backdropFilter: "blur(4px)",
-            WebkitBackdropFilter: "blur(4px)",
-            border: "1px solid rgba(125,211,252,0.28)",
-            borderRadius: 6,
-            padding: compact ? "2px 5px" : "3px 7px",
-          }}
-        >
-          {compact ? `Last ~${past}" est.` : `Last 24h: ~${past}" est.`}
-        </span>
-      )}
-      {next >= 1 && (
-        <span
-          style={{
-            fontSize: compact ? 10 : 11,
-            fontWeight: 700,
-            fontFamily: mono,
-            color: "#c4b5fd",
-            background: "rgba(6,10,19,0.78)",
-            backdropFilter: "blur(4px)",
-            WebkitBackdropFilter: "blur(4px)",
-            border: "1px solid rgba(196,181,253,0.28)",
-            borderRadius: 6,
-            padding: compact ? "2px 5px" : "3px 7px",
-          }}
-        >
-          {compact ? `Next ~${next}" est.` : `Next 24h: ~${next}" est.`}
-        </span>
-      )}
+      <span
+        style={{
+          fontSize: compact ? 10 : 11,
+          fontWeight: 700,
+          fontFamily: mono,
+          color: "#c4b5fd",
+          background: "rgba(6,10,19,0.78)",
+          backdropFilter: "blur(4px)",
+          WebkitBackdropFilter: "blur(4px)",
+          border: "1px solid rgba(196,181,253,0.28)",
+          borderRadius: 6,
+          padding: compact ? "2px 5px" : "3px 7px",
+          display: "inline-block",
+        }}
+      >
+        {compact ? `Next ~${next}" est.` : `Next 24h: ~${next}" est.`}
+      </span>
     </div>
   );
 }
@@ -594,14 +570,14 @@ function UndoStub({ recent, onUndo }) {
   );
 }
 
-function SnowStrip({ cams, snow }) {
+function SnowStrip({ cams, forecast }) {
   const top = cams
-    .filter((c) => (snow[c.id] || 0) >= 1)
-    .sort((a, b) => snow[b.id] - snow[a.id])
+    .filter((c) => Math.round(forecast[c.id] || 0) >= 1)
+    .sort((a, b) => (forecast[b.id] || 0) - (forecast[a.id] || 0))
     .slice(0, 5);
   if (top.length === 0) return null;
   return (
-    <section aria-label="Estimated snowfall in the past 24 hours" className="navrow-wrap">
+    <section aria-label="Forecast snowfall for the next 24 hours" className="navrow-wrap">
       <div
         className="navrow"
         style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", paddingRight: 20 }}
@@ -615,16 +591,16 @@ function SnowStrip({ cams, snow }) {
             flexShrink: 0,
           }}
         >
-          Last 24h (est.):
+          Next 24h (est.):
         </span>
         {top.map((c) => (
           <button
             key={c.id}
             className="chip"
-            style={{ color: "#7dd3fc", padding: "4px 10px" }}
+            style={{ color: "#c4b5fd", padding: "4px 10px" }}
             onClick={() => document.getElementById(`cam-${c.id}`)?.scrollIntoView({ block: "start" })}
           >
-            {c.resort} ~{snow[c.id]}&quot;
+            {c.resort} ~{Math.round(forecast[c.id])}&quot;
           </button>
         ))}
       </div>
@@ -1071,7 +1047,7 @@ export default function HomeClient({ initialData }) {
       <main className="main-wrap" style={{ paddingTop: 10, paddingBottom: 48 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="section-pad">
-            <SnowStrip cams={liveCams} snow={snow} />
+            <SnowStrip cams={liveCams} forecast={forecast} />
           </div>
 
           {liveCams.length === 0 && (

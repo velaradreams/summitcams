@@ -83,12 +83,12 @@ function Tile({ cam, bucket, snowIn, onOpenLightbox, onLoadFail }) {
         >
           {cam.resort}
         </a>
-        {snowIn > 0 && (
+        {Math.round(snowIn || 0) >= 1 && (
           <span
-            style={{ fontSize: 11, fontWeight: 700, color: "#7dd3fc", fontFamily: mono, whiteSpace: "nowrap" }}
-            title="Estimated snowfall in the past 24 hours"
+            style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", fontFamily: mono, whiteSpace: "nowrap" }}
+            title="Forecast snowfall for the next 24 hours"
           >
-            Last 24h: ~{snowIn}&quot; est.
+            Next 24h: ~{Math.round(snowIn)}&quot; est.
           </span>
         )}
       </div>
@@ -304,7 +304,7 @@ export default function WhiteRoomClient({ initialData }) {
               key={cam.id}
               cam={cam}
               bucket={bucket}
-              snowIn={snow[cam.id]}
+              snowIn={forecast[cam.id]}
               onOpenLightbox={setLightboxId}
               onLoadFail={onLoadFail}
             />

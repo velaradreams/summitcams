@@ -173,40 +173,22 @@ export default function Lightbox({
 
       {/* Bottom info + thumb controls */}
       <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
-        {(pastIn > 0 || nextIn >= 1) && (
+        {nextIn >= 1 && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-            {pastIn > 0 && (
-              <span
-                style={{
-                  fontSize: 12,
-                  fontFamily: mono,
-                  fontWeight: 700,
-                  color: "#7dd3fc",
-                  background: "rgba(125,211,252,0.1)",
-                  border: "1px solid rgba(125,211,252,0.25)",
-                  borderRadius: 999,
-                  padding: "4px 10px",
-                }}
-              >
-                Last 24h: ~{pastIn}&quot; est.
-              </span>
-            )}
-            {nextIn >= 1 && (
-              <span
-                style={{
-                  fontSize: 12,
-                  fontFamily: mono,
-                  fontWeight: 700,
-                  color: "#c4b5fd",
-                  background: "rgba(196,181,253,0.1)",
-                  border: "1px solid rgba(196,181,253,0.25)",
-                  borderRadius: 999,
-                  padding: "4px 10px",
-                }}
-              >
-                Next 24h: ~{nextIn}&quot; est.
-              </span>
-            )}
+            <span
+              style={{
+                fontSize: 12,
+                fontFamily: mono,
+                fontWeight: 700,
+                color: "#c4b5fd",
+                background: "rgba(196,181,253,0.1)",
+                border: "1px solid rgba(196,181,253,0.25)",
+                borderRadius: 999,
+                padding: "4px 10px",
+              }}
+            >
+              Next 24h: ~{nextIn}&quot; est.
+            </span>
           </div>
         )}
 
