@@ -10,8 +10,8 @@ const DIM_TEXT = "#7b8798";
 
 const PASSES = [
   ["all", "All"],
-  ["ikon", "Ikon"],
   ["epic", "Epic"],
+  ["ikon", "Ikon"],
   ["independent", "Indep."],
 ];
 

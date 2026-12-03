@@ -581,8 +581,8 @@ function SnowStrip({ cams, snow }) {
 
 const PASSES = [
   ["all", "All"],
-  ["ikon", "Ikon"],
   ["epic", "Epic"],
+  ["ikon", "Ikon"],
   ["independent", "Independent"],
 ];
 
