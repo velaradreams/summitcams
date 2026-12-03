@@ -15,18 +15,25 @@ const plexMono = IBM_Plex_Mono({
   variable: "--font-mono",
 });
 
-// Every resort on the site, from the registry, for the search description.
 const resorts = [...new Set(CAMS.map((c) => c.resort.replace(/ (Mid-Mountain|Summit|Blue Sky Basin)$/, "")))];
 
 export const metadata = {
   metadataBase: new URL("https://www.summitcams.live"),
-  title: "SummitCams — Colorado Snow Stake Webcams",
+  title: "SummitCams — Live Colorado Snow Stakes",
   description: `Live snow stake webcams from ${resorts.length} Colorado ski resorts on one page: ${resorts.join(", ")}.`,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "SummitCams — Colorado Snow Stake Webcams",
+    title: "SummitCams — Live Colorado Snow Stakes",
     description: "Live snow stake webcams from Colorado ski resorts, all on one page.",
     siteName: "SummitCams",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SummitCams — Live Colorado Snow Stakes",
+    description: "Live snow stake webcams from Colorado ski resorts, all on one page.",
   },
   appleWebApp: { capable: true, title: "SummitCams", statusBarStyle: "black" },
 };

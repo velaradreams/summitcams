@@ -300,34 +300,10 @@ function SpotlightHero({ cam, prevCam, bucket, snow, forecast, snotel, onToggleP
       />
 
       {/* 10-foot Hero header (top-left) */}
-      <div
-        style={{
-          position: "absolute",
-          top: 14,
-          left: 14,
-          zIndex: 2,
-          display: "inline-flex",
-          alignItems: "baseline",
-          gap: 12,
-          padding: "8px 16px",
-          borderRadius: 8,
-          background: "rgba(11, 13, 16, 0.86)",
-          pointerEvents: "none",
-        }}
-      >
-        <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: "#f4f6f9" }}>
-          {cam.resort}
-        </span>
+      <div className="tv-hero-header">
+        <span className="tv-hero-title">{cam.resort}</span>
         {snow24 >= 1 && (
-          <span
-            style={{
-              fontSize: 20,
-              fontWeight: 600,
-              fontFamily: mono,
-              fontVariantNumeric: "tabular-nums",
-              color: "#7dd3fc",
-            }}
-          >
+          <span className="tv-hero-snow">
             {hasSnotel ? `+${snow24}" 24h` : `~${snow24}" 24h`}
           </span>
         )}
@@ -335,50 +311,9 @@ function SpotlightHero({ cam, prevCam, bucket, snow, forecast, snotel, onToggleP
 
       {/* Top-right forecast + clear time */}
       {(next24 >= 1 || cam.stakeClear) && (
-        <div
-          style={{
-            position: "absolute",
-            top: 14,
-            right: 14,
-            zIndex: 2,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            gap: 5,
-            pointerEvents: "none",
-          }}
-        >
-          {next24 >= 1 && (
-            <span
-              style={{
-                padding: "6px 12px",
-                borderRadius: 7,
-                background: "rgba(11, 13, 16, 0.86)",
-                fontSize: 15,
-                fontWeight: 600,
-                fontFamily: mono,
-                fontVariantNumeric: "tabular-nums",
-                color: "#7dd3fc",
-              }}
-            >
-              Next 24h: ~{next24}&quot; est.
-            </span>
-          )}
-          {cam.stakeClear && (
-            <span
-              style={{
-                padding: "4px 10px",
-                borderRadius: 6,
-                background: "rgba(11, 13, 16, 0.82)",
-                fontSize: 13,
-                fontFamily: mono,
-                fontVariantNumeric: "tabular-nums",
-                color: "#cbd5e1",
-              }}
-            >
-              Cleared {cam.stakeClear}
-            </span>
-          )}
+        <div className="tv-hero-right">
+          {next24 >= 1 && <span className="tv-hero-fcst">Next 24h: ~{next24}&quot; est.</span>}
+          {cam.stakeClear && <span className="tv-hero-clear">Cleared {cam.stakeClear}</span>}
         </div>
       )}
     </div>
@@ -688,17 +623,72 @@ export default function WhiteRoomClient({ initialData }) {
           border-radius: 999px; padding: 0 11px; height: 30px; cursor: pointer; white-space: nowrap;
         }
         .hud-btn[aria-pressed="true"] { color: #0b0d10; background: #f4f6f9; border-color: #f4f6f9; font-weight: 600; }
-        @media (max-width: 820px) {
-          .tv-root { height: auto; min-height: 100dvh; overflow: auto; padding: 10px 10px 70px; }
+        .tv-hero-header {
+          position: absolute; top: 14px; left: 14px; z-index: 2;
+          display: inline-flex; align-items: baseline; gap: 12px;
+          padding: 8px 16px; border-radius: 8px;
+          background: rgba(11, 13, 16, 0.86); pointer-events: none;
+        }
+        .tv-hero-title { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: #f4f6f9; }
+        .tv-hero-snow { font-size: 20px; font-weight: 600; font-family: var(--font-mono), monospace; font-variant-numeric: tabular-nums; color: #7dd3fc; }
+        .tv-hero-right {
+          position: absolute; top: 14px; right: 14px; z-index: 2;
+          display: flex; flex-direction: column; align-items: flex-end; gap: 5px; pointer-events: none;
+        }
+        .tv-hero-fcst {
+          padding: 6px 12px; border-radius: 7px; background: rgba(11, 13, 16, 0.86);
+          font-size: 15px; font-weight: 600; font-family: var(--font-mono), monospace;
+          font-variant-numeric: tabular-nums; color: #7dd3fc;
+        }
+        .tv-hero-clear {
+          padding: 4px 10px; border-radius: 6px; background: rgba(11, 13, 16, 0.82);
+          font-size: 13px; font-family: var(--font-mono), monospace;
+          font-variant-numeric: tabular-nums; color: #cbd5e1;
+        }
+        .portrait-hint { display: none; }
+        /* Landscape phone (iPhone rotated sideways for AirPlay / Screen Mirroring) */
+        @media (orientation: landscape) and (max-height: 520px) {
+          .tv-root {
+            padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            gap: 6px;
+          }
+          .tv-spotlight { grid-template-columns: minmax(0, 2.7fr) minmax(170px, 1fr); gap: 8px; }
+          .tv-sidebar { grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; }
+          .tv-sidebar > :nth-child(n+3) { display: none; }
+          .tv-hero-header { top: 8px; left: 8px; gap: 8px; padding: 4px 10px; border-radius: 6px; }
+          .tv-hero-title { font-size: 16px; }
+          .tv-hero-snow { font-size: 13px; }
+          .tv-hero-right { top: 8px; right: 8px; gap: 3px; }
+          .tv-hero-fcst { padding: 3px 8px; font-size: 11px; }
+          .tv-hero-clear { padding: 2px 7px; font-size: 10px; }
+          .tv-bar { height: 36px; border-radius: 8px; }
+          .tv-bar-layer { padding: 0 10px; gap: 8px; }
+          .seg button { height: 24px; padding: 0 8px; font-size: 11px; }
+          .hud-btn { height: 26px; padding: 0 9px; font-size: 11px; }
+        }
+        /* Portrait phone: clean vertical scroll + rotate-to-AirPlay hint */
+        @media (orientation: portrait) and (max-width: 820px) {
+          .portrait-hint {
+            display: block; text-align: center; font-size: 12px; color: ${MUTED};
+            background: #13161c; border: 1px solid #222730; border-radius: 8px;
+            padding: 7px 10px; flex-shrink: 0;
+          }
+          .tv-root { height: auto; min-height: 100dvh; overflow: auto; padding: 10px 10px 72px; }
           .tv-stage { min-height: 0; }
           .tv-spotlight { display: flex; flex-direction: column; height: auto; }
           .tv-spotlight > div:first-child { aspect-ratio: 16/9; height: auto; }
+          .tv-hero-header { top: 8px; left: 8px; gap: 8px; padding: 4px 10px; }
+          .tv-hero-title { font-size: 16px; }
+          .tv-hero-snow { font-size: 13px; }
+          .tv-hero-right { top: 8px; right: 8px; gap: 3px; }
+          .tv-hero-fcst { padding: 3px 8px; font-size: 11px; }
+          .tv-hero-clear { padding: 2px 7px; font-size: 10px; }
           .tv-sidebar { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; }
           .tv-sidebar .tv-tile { aspect-ratio: 16/9; height: auto !important; }
           .tv-layer { position: static; }
           .tv-grid { height: auto; grid-template-columns: 1fr !important; grid-template-rows: none !important; }
           .tv-tile { aspect-ratio: 16/9; height: auto !important; }
-          .tv-bar { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 20; height: auto; min-height: 46px; }
+          .tv-bar { position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 20; height: auto; min-height: 44px; }
           .tv-bar-layer { position: static; padding: 8px 10px; flex-wrap: wrap; justify-content: center; }
           .tv-bar-idle { display: none !important; }
           .tv-bar-controls { opacity: 1 !important; pointer-events: auto !important; }
@@ -709,6 +699,8 @@ export default function WhiteRoomClient({ initialData }) {
         }
         a, button { -webkit-tap-highlight-color: transparent; }
       `}</style>
+
+      <div className="portrait-hint">Rotate sideways &amp; AirPlay to fill your TV</div>
 
       {/* Main TV stage */}
       <main className="tv-stage">

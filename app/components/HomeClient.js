@@ -138,10 +138,21 @@ function SnowOverlay({ fcstIn, compact }) {
 
 function PhotoFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoadFail }) {
   const imgRef = useRef(null);
+  const retryTimer = useRef(null);
   const [loaded, setLoaded] = useState(false);
   const [frameAt, setFrameAt] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const targetSrc = proxySrc(cam, bucket);
   const [displaySrc, setDisplaySrc] = useState(targetSrc);
+
+  useEffect(() => {
+    setRetryCount(0);
+    setRetrying(false);
+    clearTimeout(retryTimer.current);
+  }, [displaySrc]);
+
+  useEffect(() => () => clearTimeout(retryTimer.current), []);
 
   useEffect(() => {
     const img = imgRef.current;
@@ -149,7 +160,7 @@ function PhotoFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoad
       setLoaded(true);
       setFrameAt(readFrameTime(img.currentSrc || displaySrc));
     }
-  }, [displaySrc]);
+  }, [displaySrc, retryCount]);
 
   useEffect(() => {
     if (targetSrc === displaySrc) return;
@@ -171,48 +182,65 @@ function PhotoFeed({ cam, bucket, eager, compact, fcstIn, onOpenLightbox, onLoad
     };
   }, [targetSrc, displaySrc, loaded]);
 
+  const handleImgError = () => {
+    if (retryCount === 0) {
+      setLoaded(false);
+      setRetrying(true);
+      clearTimeout(retryTimer.current);
+      retryTimer.current = setTimeout(() => {
+        setRetryCount(1);
+        setRetrying(false);
+      }, 2000);
+    } else {
+      onLoadFail(cam.id);
+    }
+  };
+
   return (
     <div
       className={compact ? "cam-box-compact" : "cam-box"}
       style={frameStyle("#111419", compact ? "16/9" : cam.aspect)}
     >
-      {!loaded && <div className="cam-shimmer" aria-hidden="true" />}
-      <button
-        type="button"
-        onClick={() => onOpenLightbox(cam.id)}
-        aria-label={`Zoom ${cam.resort} snow stake`}
-        style={{
-          position: "relative",
-          zIndex: 1,
-          display: "block",
-          width: "100%",
-          height: "100%",
-          padding: 0,
-          border: "none",
-          background: "transparent",
-          cursor: "zoom-in",
-        }}
-      >
-        <img
-          ref={imgRef}
-          src={displaySrc}
-          alt={`${cam.resort} live snow stake`}
-          fetchPriority={eager ? "high" : "low"}
-          decoding={eager ? "sync" : "async"}
+      {(!loaded || retrying) && <div className="cam-shimmer" aria-hidden="true" />}
+      {!retrying && (
+        <button
+          type="button"
+          onClick={() => onOpenLightbox(cam.id)}
+          aria-label={`Zoom ${cam.resort} snow stake`}
           style={{
+            position: "relative",
+            zIndex: 1,
+            display: "block",
             width: "100%",
             height: "100%",
-            objectFit: "contain",
-            display: "block",
+            padding: 0,
+            border: "none",
+            background: "transparent",
+            cursor: "zoom-in",
           }}
-          onLoad={(e) => {
-            setLoaded(true);
-            const current = e.currentTarget.currentSrc || displaySrc;
-            setTimeout(() => setFrameAt(readFrameTime(current)), 50);
-          }}
-          onError={() => onLoadFail(cam.id)}
-        />
-      </button>
+        >
+          <img
+            key={`${cam.id}-${retryCount}`}
+            ref={imgRef}
+            src={displaySrc}
+            alt={`${cam.resort} live snow stake`}
+            fetchPriority={eager ? "high" : "low"}
+            decoding={eager ? "sync" : "async"}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              display: "block",
+            }}
+            onLoad={(e) => {
+              setLoaded(true);
+              const current = e.currentTarget.currentSrc || displaySrc;
+              setTimeout(() => setFrameAt(readFrameTime(current)), 50);
+            }}
+            onError={handleImgError}
+          />
+        </button>
+      )}
       <TopRightOverlay
         at={loaded ? frameAt : null}
         stakeClear={cam.stakeClear}
@@ -701,6 +729,16 @@ export default function HomeClient({ initialData }) {
     setClientFailed((prev) => (prev.size > 0 ? new Set() : prev));
   }, 180000);
 
+  // Automatically recover any cams that failed during a brief cell drop (e.g. I-70 tunnel).
+  useEffect(() => {
+    const onOnline = () => {
+      setClientFailed((prev) => (prev.size > 0 ? new Set() : prev));
+      setBucket(Math.floor(Date.now() / 180000));
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, []);
+
   useEffect(() => {
     setPrefs(loadPrefs());
     setPrefsLoaded(true);
@@ -1007,7 +1045,16 @@ export default function HomeClient({ initialData }) {
             lineHeight: 1.1,
           }}
         >
-          SummitCams
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            style={{ color: "inherit", textDecoration: "none" }}
+          >
+            SummitCams
+          </a>
         </h1>
         <a
           href={passFilter === "all" ? "/whiteroom" : `/whiteroom?pass=${passFilter}`}
